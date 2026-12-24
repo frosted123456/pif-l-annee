@@ -390,8 +390,9 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     paint()},
   async connect(){
     if(!this.ctx)return this.say(window.isSecureContext?'Google Cast n’est pas disponible dans ce navigateur. Ouvre le jeu dans Chrome.':'Chrome exige une adresse https pour garder la télé connectée. Le jeu doit être hébergé plutôt qu’ouvert comme fichier.');
+    if(!navigator.presentation)return this.say('Ce navigateur ne peut pas se connecter à la télé. Ouvre cette page dans Google Chrome.');
     this.say('');try{const e=await this.ctx.requestSession();if(e)throw e}
-    catch(e){const c=e?.code||e;if(c!=='cancel')this.say(c==='receiver_unavailable'?'Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.':'Connexion impossible ('+c+').')}},
+    catch(e){const c=e?.code||e;if(c!=='cancel')this.say(c==='receiver_unavailable'?'Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.':'Connexion impossible ('+c+'). Utilise Google Chrome, coupe le VPN et vérifie que la télé est sur le même Wi-Fi.')}},
   init(){const F=cast.framework;this.ctx=F.CastContext.getInstance();
     this.ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
     this.rp=new F.RemotePlayer();this.rc=new F.RemotePlayerController(this.rp);
@@ -446,7 +447,7 @@ function nextTurn(){G.cur=(G.cur+1)%G.teams.length;if(!G.cur)G.turn++;newSong();
 /* ---- Écrans ---- */
 function setup(){
   G=null;busy++;au.pause();const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 7</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 8</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.d} · ${p.l.length}</small></button>`).join('')}</div>
@@ -473,11 +474,11 @@ function render(){
   const T=G.teams[G.cur],P=G.phase;
   const head=`<div class="top"><div class="score"><span class="cur">${plur(T.tl.length,'carte')} sur ${G.goal}</span><span>${plur(G.miss||0,'erreur')}</span></div><button class="ghost" data-a="menu">Menu</button></div>`;
   let h=head;
-  if(P==='load')h+=`<h2>Où va cette chanson ?</h2><div class="disc on"></div><p class="msg">On cherche un disque…</p>`;
+  if(P==='load')h+=`<h2>Chanson mystère</h2><div class="disc on"></div><p class="msg">On cherche un disque…</p>`;
   else if(P==='err')h+=blocked||self!==top?`<h2>Ouvre le jeu dans Chrome</h2><p>Tu es dans un aperçu qui bloque la musique. Le jeu, lui, est correct.</p><p>1. Télécharge le fichier avec le bouton de téléchargement ou de partage.<br>2. Ouvre l'application Fichiers (« Mes fichiers » sur Samsung), puis Téléchargements.<br>3. Touche pif-l-annee.html et choisis Chrome.</p>`:`<p class="msg">Impossible d'aller chercher la musique. Vérifie la connexion internet, et désactive un bloqueur de pub ou un DNS filtrant (Pi-hole, AdGuard) s'il y en a un.</p><button class="go" data-a="retry">Réessayer</button>`;
   else if(P==='out')h+=`<p class="msg">Toutes les chansons ont été jouées !</p><button class="go" data-a="reshuffle">Rebrasser le paquet</button>`;
-  else if(P==='listen')h+=`<h2>Où va cette chanson ?</h2>${disc()}<div class="row"><button class="ghost" data-a="skip">Changer de chanson</button></div>
-    <section>${timeline(T.tl,'place')}</section><div class="sticky"><button class="go" data-a="lock" ${G.gap==null?'disabled':''}>${G.gap==null?'Choisis un emplacement':'Je confirme'}</button></div>`;
+  else if(P==='listen')h+=`<h2>Chanson mystère</h2>${disc()}<div class="row"><button class="ghost" data-a="skip">Changer de chanson</button></div>
+    <section><h2>Où va-t-elle ?</h2><p>La chanson qui joue est cachée. Les cartes ci-dessous sont déjà placées et servent de repères.</p>${timeline(T.tl,'place')}</section><div class="sticky"><button class="go" data-a="lock" ${G.gap==null?'disabled':''}>${G.gap==null?'Choisis un emplacement':'Je confirme'}</button></div>`;
   else if(P==='steal'){
     const can=G.teams.map((t,i)=>i).filter(i=>i!==G.cur&&G.teams[i].tok>0);
     h+=`<h2>${G.steal==null?'Quelqu’un veut voler ?':esc(G.teams[G.steal].n)+' tente le vol'}</h2>${disc()}
