@@ -383,7 +383,7 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   hush(){if(this.on()){this.seq++;try{this.ses().getMediaSession()?.pause(null,()=>{},()=>{})}catch{}}},
   toggle(){if(this.rp.isMediaLoaded&&this.rp.playerState!=='IDLE')this.rc.playOrPause();else this.load(G.url)},
   async load(url){const n=++this.seq,C=chrome.cast.media,i=new C.MediaInfo(url,/\.mp3/.test(url)?'audio/mpeg':'audio/mp4');
-    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title='Chanson mystère';
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title='Chanson mystère';const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];if(ys.length)i.metadata.subtitle='Repères : '+ys.join(' · ');
     const q=new C.LoadRequest(i);q.autoplay=true;
     try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('')}
     catch(e){if(n===this.seq)this.say('La télé a refusé cet extrait ('+(e?.code||e)+'). Touche le disque pour réessayer.')}
@@ -447,7 +447,7 @@ function nextTurn(){G.cur=(G.cur+1)%G.teams.length;if(!G.cur)G.turn++;newSong();
 /* ---- Écrans ---- */
 function setup(){
   G=null;busy++;au.pause();const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 8</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 9</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.d} · ${p.l.length}</small></button>`).join('')}</div>
