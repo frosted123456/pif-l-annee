@@ -1165,8 +1165,9 @@ const key=s=>s.t+'|'+s.a;
 const COL=['#7a4a12','#1d6f5c','#b3541e','#8d2f8f','#1c62a8','#c22f56','#3d7a1f','#5a45c0'];
 const color=y=>COL[Math.max(0,Math.floor((y-1950)/10))%COL.length];
 
-let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60},store.get('cfg',{}));
-let G=null,next=null,busy=0,lastErr='';
+let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60,ep:['films','expr'],hp:['qc','monde','techno','ecran','sports'],hg:10,pl:['Joueur 1','Joueur 2'],bg:10},store.get('cfg',{}));
+let G=null,next=null,busy=0,lastErr='',MODE='pif';
+const SK=()=>MODE==='hist'?'seenH':'seen';
 
 /* ---- Recherche de l'extrait (Deezer, puis iTunes) ---- */
 let cbn=0,blocked=false;
@@ -1200,16 +1201,18 @@ async function find(s){
 
 /* ---- Paquet ---- */
 function buildPool(){
+  if(MODE==='hist')return cfg.hp.flatMap(k=>HP[k]?.l||[]);
   const m=new Map();
   for(const k of cfg.packs)for(const s of PACKS[k]?.l||[])m.set(key(s),s);
   for(const s of parse(cfg.mine,';'))m.set(key(s),s);
   return[...m.values()].filter(s=>s.y>=cfg.min)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function fillDeck(){ // les chansons jouées récemment vont à la fin
-  const seen=new Set(store.get('seen',[])),p=shuffle(buildPool());
+  const seen=new Set(store.get(SK(),[])),p=shuffle(buildPool());
   return[...p.filter(s=>!seen.has(key(s))),...p.filter(s=>seen.has(key(s)))]}
-function draw(){const s=G.deck.shift();if(s){const l=store.get('seen',[]).filter(k=>k!==key(s));l.push(key(s));store.set('seen',l.slice(-450))}return s}
+function draw(){const s=G.deck.shift();if(s){const l=store.get(SK(),[]).filter(k=>k!==key(s));l.push(key(s));store.set(SK(),l.slice(-450))}return s}
 async function getSong(){
+  if(MODE==='hist'){const s=draw();return s?{s,url:'',src:'',at:Date.now()}:null}
   let fails=0;
   while(G.deck.length){
     const s=draw();
@@ -1242,13 +1245,14 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   say(m){const e=document.getElementById('tvm');if(e)e.textContent=m},
   hush(){if(this.on()){this.seq++;try{this.ses().getMediaSession()?.pause(null,()=>{},()=>{})}catch{}}},
   toggle(){if(this.rp.isMediaLoaded&&this.rp.playerState!=='IDLE')this.rc.playOrPause();else this.load(G.url)},
-  async load(url,ans){const n=++this.seq,C=chrome.cast.media,i=new C.MediaInfo(url,/\.mp3/.test(url)?'audio/mpeg':'audio/mp4');
-    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title='Chanson mystère';const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];
+  async load(url,ans){const n=++this.seq,C=chrome.cast.media,M=G?.mode,H=M==='hist';if(H)url=new URL('silence-120.mp3',location.href).href;
+    const i=new C.MediaInfo(url,/\.mp3/.test(url)?'audio/mpeg':'audio/mp4');
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title=H?G.song.t:M==='blind'?'Blind test : qui chante ?':'Chanson mystère';const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];
     /* la télé coupe les lignes trop longues : au-delà de 5 années, on les répartit sur les deux lignes */
-    if(ys.length>5){const k=Math.ceil(ys.length/2);i.metadata.title=ys.slice(0,k).join(' ');i.metadata.subtitle=ys.slice(k).join(' ')}
+    if(ys.length>5&&!H){const k=Math.ceil(ys.length/2);i.metadata.title=ys.slice(0,k).join(' ');i.metadata.subtitle=ys.slice(k).join(' ')}
     else if(ys.length)i.metadata.subtitle=ys.join(' · ');
     if(ans){i.metadata.title=ans.t;i.metadata.subtitle=ans.s}
-    const img=this.noImg?null:ans?tvImg([[ans.y,2],[ans.t0,1],[ans.a,.8]],ans.r,ans.ok?'#1d6f5c':'#8f1d1f'):tvImg(grid(ys).map(l=>[l,1.25]),'Chanson mystère','#8f1d1f');
+    const img=this.noImg?null:ans?tvImg([[ans.y,2],...wrapRows(ans.t0,24,.95),[ans.a,.75]],ans.r,ans.ok?'#1d6f5c':'#8f1d1f'):H?tvImg([...wrapRows(G.song.t,20,1.15),...grid(ys).map(l=>[l,.95])],'Quelle année ?','#1c3f6e'):M==='blind'?tvImg([['Qui chante ?',1.7]],'Blind test','#5a2d82'):tvImg(grid(ys).map(l=>[l,1.25]),'Chanson mystère','#8f1d1f');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
     const q=new C.LoadRequest(i);q.autoplay=ans?ans.play:true;if(ans)q.currentTime=ans.at;
     try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('')}
@@ -1261,12 +1265,14 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     this.say('');try{const e=await this.ctx.requestSession();if(e)throw e}
     catch(e){const c=e?.code||e;if(c!=='cancel')this.say(c==='receiver_unavailable'?'Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.':'Connexion impossible ('+c+'). Utilise Google Chrome, coupe le VPN et vérifie que la télé est sur le même Wi-Fi.')}},
   /* Dos à la télé : le mot en image, une piste silencieuse sert de minuterie à l'écran */
-  who(){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end';
+  who(){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end',m=W.mode,D=WM[m],it=W.cur,all=m==='emoji'||m==='hum',k=W.hit.length;
     const i=new C.MediaInfo(new URL('silence-'+(p?W.dur:60)+'.mp3',location.href).href,'audio/mpeg');
     i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();
-    i.metadata.title=p?W.cur:e?'Temps écoulé !':'Dos à la télé';
-    i.metadata.subtitle=p?'Fais deviner sans dire le mot':e?W.hit.length+(W.hit.length>1?' mots trouvés':' mot trouvé'):'Qui devine ? Tourne le dos à la télé';
-    const img=this.noImg?null:p?tvImg(nameRows(W.cur),'Fais deviner','#1c3f6e'):e?tvImg([[String(W.hit.length),2.6],[W.hit.length>1?'mots trouvés':'mot trouvé',.9]],'Temps écoulé !','#1d6f5c'):tvImg([['Dos à la télé',1.6]],'Qui devine ?','#8f1d1f');
+    i.metadata.title=p?(all?D.n:it.w):e?'Temps écoulé !':D.n;
+    i.metadata.subtitle=p?(m==='interdit'?'Interdits : '+it.no.join(', '):m==='emoji'?'Qui trouve en premier ?':m==='hum'?'Quelle chanson est fredonnée ?':'Fais deviner sans dire le mot'):e?k+(k>1?' réponses trouvées':' réponse trouvée'):all?'Tout le monde joue':'Qui devine ? Tourne le dos à la télé';
+    const img=this.noImg?null:!p?(e?tvImg([[String(k),2.6],[k>1?'réponses trouvées':'réponse trouvée',.9]],'Temps écoulé !','#1d6f5c'):tvImg(wrapRows(D.n,14,1.5),all?'On joue à':'Qui devine ?','#8f1d1f'))
+      :m==='interdit'?tvImg([...nameRows(it.w).map(x=>[x[0],x[1]*.8]),...it.no.map(x=>['× '+x,.62])],'Le mot interdit','#5a2d82')
+      :m==='emoji'?tvImg([[it.w,2.4]],'Émojis mystères','#1c3f6e'):m==='hum'?tvImg([['Quelle chanson ?',1.5]],'Fredonne-la','#b3541e'):tvImg(nameRows(it.w),'Fais deviner','#1c3f6e');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
     const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(W.dur-2,Math.max(0,(Date.now()-W.t0)/1000)):0;
     Promise.resolve(this.ses().loadMedia(q)).then(x=>{if(x)throw x}).catch(x=>{if(img&&!this.noImg){this.noImg=true;this.who()}else if(n===this.seq)this.say('La télé a refusé l’affichage ('+(x?.code||x)+').')})},
@@ -1281,12 +1287,13 @@ window.__onGCastApiAvailable=ok=>{if(ok){try{Tv.init()}catch(e){Tv.ctx=null}pain
 if(window.isSecureContext){const c=document.createElement('script');c.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';document.head.append(c)}
 
 /* ---- Partie ---- */
-function start(){
-  const pool=buildPool();
-  if(pool.length<16){lastErr="Pas assez de chansons ("+pool.length+"). Ajoute une catégorie ou recule l'année de départ.";return setup()}
+function start(mode){
+  MODE=mode==='hist'||mode==='blind'?mode:'pif';
+  const pool=buildPool(),m=document.getElementById('sm');
+  if(pool.length<16){const t="Pas assez de cartes ("+pool.length+"). Ajoute une catégorie"+(MODE==='pif'?" ou recule l'année de départ.":".");if(MODE==='pif'){lastErr=t;return setup()}if(m)m.textContent=t;return}
   store.set('cfg',cfg);lastErr='';
-  G={teams:[{n:'Tout le monde',tok:0,tl:[]}],cur:0,deck:fillDeck(),goal:cfg.goal,turn:1,miss:0};
-  G.teams.forEach(t=>t.tl.push(draw()));
+  G={mode:MODE,teams:[{n:'Tout le monde',tok:0,tl:[]}],cur:0,deck:fillDeck(),goal:MODE==='hist'?cfg.hg:MODE==='blind'?cfg.bg:cfg.goal,turn:1,miss:0};
+  if(MODE==='blind')G.pl=cfg.pl.map((n,i)=>({n:n.trim()||'Joueur '+(i+1),pts:0}));else G.teams[0].tl.push(draw());
   next=null;try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
   au.play().catch(()=>{});
   newSong()}
@@ -1295,13 +1302,13 @@ async function newSong(){
   try{
     let p=next;next=null;let r=p?await p:await getSong();
     if(id!==busy)return;
-    if(r&&Date.now()-r.at>6e5){const f=await find(r.s);r=f?{...r,...f}:await getSong()}
+    if(r&&r.url&&Date.now()-r.at>6e5){const f=await find(r.s);r=f?{...r,...f}:await getSong()}
     if(id!==busy)return;
     if(!r){G.phase='out';return render()}
-    G.song=r.s;G.src=r.src;G.phase='listen';G.url=r.url;if(!Tv.on())au.src=r.url;render();save();play();
+    G.song=r.s;G.src=r.src;G.phase='listen';G.url=r.url;if(!Tv.on()&&r.url)au.src=r.url;render();save();play();
     next=getSong();next.catch(()=>{next=null});
   }catch{if(id===busy){next=null;G.phase='err';render()}}}
-function play(){if(Tv.on())Tv.load(G.url);else{if(!au.getAttribute('src')&&G?.url)au.src=G.url;au.play().catch(()=>paint())}}
+function play(){if(Tv.on())Tv.load(G.url);else if(G?.url){if(!au.getAttribute('src')&&G?.url)au.src=G.url;au.play().catch(()=>paint())}}
 function insertAt(tl,s){let i=tl.findIndex(c=>c.y>s.y);if(i<0)i=tl.length;tl.splice(i,0,s)}
 const fits=(tl,g,y)=>(g===0||tl[g-1].y<=y)&&(g===tl.length||tl[g].y>=y);
 function reveal(){
@@ -1319,7 +1326,7 @@ function reveal(){
 function save(){store.set('solo',G&&G.win==null?{...G,phase:null,song:null,cur:G.phase==='reveal'?(G.cur+1)%G.teams.length:G.cur}:null)}
 function resume(){
   const g=store.get('solo',null);if(!g)return setup();
-  G=g;next=null;
+  G=g;MODE=G.mode||'pif';next=null;
     au.play().catch(()=>{});newSong()}
 function nextTurn(){G.cur=(G.cur+1)%G.teams.length;if(!G.cur)G.turn++;newSong();scrollTo(0,0)}
 
@@ -1821,48 +1828,434 @@ Marcher sur la Lune
 Faire un tour de magie
 Jongler`}};
 for(const k in WP)WP[k].l=WP[k].l.split('\n').filter(Boolean);
-const W={on:false,phase:'',deck:[],hit:[],pass:[],cur:'',t0:0,dur:60,iv:0};
+const MI=`Poutine|frites,fromage,sauce,Québec
+Hockey|glace,rondelle,bâton,Canadiens
+Père Noël|barbe,cadeaux,rennes,rouge
+Sapin|Noël,arbre,boules,aiguilles
+Neige|blanc,hiver,flocon,pelle
+Sirop d'érable|cabane,sucre,arbre,crêpes
+Dentiste|dents,carie,bouche,fauteuil
+Pizza|fromage,Italie,pepperoni,pointe
+Chien|aboyer,chat,animal,os
+Lune|nuit,ciel,astronaute,Soleil
+École|professeur,élèves,classe,devoirs
+Anniversaire|gâteau,bougies,fête,âge
+Plage|sable,mer,vacances,soleil
+Avion|voler,ailes,pilote,aéroport
+Pompier|feu,camion,échelle,casque
+Banane|fruit,jaune,singe,éplucher
+Dinosaure|disparu,fossile,géant,préhistoire
+Télévision|écran,regarder,émission,télécommande
+Cellulaire|appeler,écran,texto,appli
+Bain|eau,laver,mousse,baignoire
+Lit|dormir,oreiller,matelas,couverture
+Café|tasse,matin,boire,caféine
+Camping|tente,feu,forêt,guimauves
+Vélo|pédales,roues,casque,guidon
+Hiver|froid,neige,saison,tuque
+Tempête|vent,neige,pluie,météo
+Motoneige|hiver,sentier,moteur,Ski-Doo
+Cabane à sucre|érable,tire,printemps,jambon
+Dépanneur|coin,bière,chips,magasin
+Halloween|bonbons,costume,citrouille,octobre
+Mariage|robe,bague,époux,église
+Bébé|couche,pleurer,biberon,naissance
+Grand-mère|vieille,tricot,petits-enfants,mamie
+Docteur|malade,hôpital,soigner,médecin
+Piscine|nager,eau,maillot,plonger
+Chocolat|cacao,sucré,brun,Pâques
+Fromage|lait,vache,cheddar,souris
+Guitare|cordes,musique,jouer,rock
+Soccer|ballon,but,pied,terrain
+Olympiques|médaille,sport,athlètes,anneaux
+Montréal|ville,île,Canadiens,métro
+Paris|France,tour Eiffel,capitale,baguette
+Toronto|Ontario,tour CN,Maple Leafs,ville
+Requin|dents,mer,aileron,poisson
+Vache|lait,meuh,ferme,bœuf
+Araignée|toile,pattes,insecte,peur
+Fantôme|peur,drap,hanté,mort
+Robot|machine,métal,artificiel,programme
+Roi|couronne,reine,château,trône
+Pirate|bateau,trésor,crochet,perroquet
+Magicien|baguette,tour,lapin,chapeau
+Clown|nez,rouge,cirque,rire
+Égoportrait|photo,téléphone,selfie,sourire
+Internet|web,Wi-Fi,site,Google
+Auto|conduire,roues,volant,voiture
+Embouteillage|trafic,autos,pont,attendre
+Nid-de-poule|trou,rue,asphalte,pneu
+Déneigeuse|neige,rue,gratte,camion
+Chalet|lac,bois,fin de semaine,foyer
+Pêche|poisson,canne,lac,hameçon
+Feu de camp|bois,flammes,guimauves,chanter
+Tourtière|viande,pâte,Noël,pâté
+Bûche de Noël|gâteau,dessert,réveillon,roulé
+Cadeau|emballage,Noël,surprise,ruban
+Lutin|père Noël,petit,oreilles,atelier
+Renne|Rudolph,traîneau,bois,nez
+Réveillon|Noël,minuit,famille,souper
+Bonhomme de neige|carotte,boules,hiver,foulard
+Patinoire|glace,patins,hockey,Zamboni
+Ski|pente,montagne,neige,bâtons
+Tuque|tête,hiver,laine,pompon
+Mitaines|mains,hiver,doigts,laine
+Brosse à dents|dentifrice,bouche,laver,matin
+Parapluie|pluie,mouillé,ouvrir,abri
+Lunettes|yeux,voir,verres,nez
+Réfrigérateur|froid,cuisine,nourriture,frigo
+Ascenseur|étage,monter,bouton,immeuble
+Bibliothèque|livres,lire,silence,emprunter
+Épicerie|nourriture,panier,caisse,acheter
+Hôpital|malade,médecin,urgence,infirmière
+Zoo|animaux,cages,lion,visiter
+Cinéma|film,maïs soufflé,écran,billet`.split('\n');
+const EP={films:{n:'Films',l:`🦁👑|Le Roi lion
+❄️👸⛄|La Reine des neiges
+🧙‍♂️⚡👓|Harry Potter
+🦈🏖️|Les Dents de la mer
+🚢🧊💔|Titanic
+🦖🏝️|Le Parc jurassique
+👽🚲🌕|E.T. l'extra-terrestre
+🤠🚀🧸|Histoire de jouets
+🐠🔍|Trouver Nemo
+🐀👨‍🍳|Ratatouille
+🎈🏠👴|Là-haut
+🚗⚡🏁|Les Bagnoles
+🧜‍♀️🌊|La Petite Sirène
+🐘👂✈️|Dumbo
+🕷️🧑|Spider-Man
+🦇🧑|Batman
+💍🌋🧙|Le Seigneur des anneaux
+⭐⚔️🌌|La Guerre des étoiles
+🏠😱👦🎄|Maman, j'ai raté l'avion
+👻🚫|SOS Fantômes
+🥊🐯|Rocky
+🍫🏭|Charlie et la chocolaterie
+🏴‍☠️🚢💀|Pirates des Caraïbes
+🐼🥋|Kung Fu Panda
+🟢👹🫏|Shrek
+🧊🦣🐿️|L'Ère de glace
+🤖🌱🌍|WALL-E
+👦🐉🔥|Dragons
+🍌🟡👓|Les Minions
+🚗⏰⚡|Retour vers le futur
+🦍🏙️|King Kong
+🧞‍♂️🪔|Aladdin
+🌹🕰️👹|La Belle et la Bête
+🍎👸7️⃣|Blanche-Neige et les sept nains
+👠🎃🕛|Cendrillon
+🤥👃|Pinocchio
+🐻🍯|Winnie l'ourson
+🧠😀😢😡|Sens dessus dessous
+💀🎸🌼|Coco
+🦊🐰🚓|Zootopia
+🟩🎄😠|Le Grinch
+🚂🎄🎫|Boréal-Express
+🐧🕺|Les Petits Pieds du bonheur
+🏃‍♂️🍫🪶|Forrest Gump
+🦸‍♂️👨‍👩‍👧‍👦|Les Incroyable
+👨‍🚀🌕🚀|Apollo 13
+🦌🔴👃|Rudolph le petit renne au nez rouge
+🏒👦⛄🏰|La Guerre des tuques`},
+expr:{n:'Expressions',l:`🌧️🪢|Il pleut des cordes
+🐱🗣️|Avoir un chat dans la gorge
+🐰⏰|Poser un lapin
+🐔🥶|Avoir la chair de poule
+🍎😵|Tomber dans les pommes
+❤️✋|Avoir le cœur sur la main
+👀💰|Coûter les yeux de la tête
+👂🔨|Casser les oreilles
+🐺🍽️|Avoir une faim de loup
+🦶⬅️😠|Se lever du pied gauche
+👀🍔|Avoir les yeux plus grands que la panse
+🐔🦷|Quand les poules auront des dents
+✋🦱|Avoir un poil dans la main
+🚜🐂|Mettre la charrue avant les bœufs
+👅🐱|Donner sa langue au chat
+🧑☁️|Avoir la tête dans les nuages
+🔄🍯|Tourner autour du pot
+💸🪟|Jeter l'argent par les fenêtres
+🪳😞|Avoir le cafard
+🌙🧑|Être dans la lune
+😴🪵|Dormir comme une bûche
+🧶🎩💨|Attache ta tuque
+✊🥔|Lâche pas la patate
+✋👍👍|Avoir les mains pleines de pouces
+🪵🪑|Se tirer une bûche
+🐦😊|Être aux oiseaux
+👅⬇️|Avoir la langue à terre
+🤸❤️|Tomber en amour
+🌧️🧍🥤|Pleuvoir à boire debout
+🌲🚶|Ne pas être sorti du bois
+🔨😴|Cogner des clous
+🌙👕🪢|Passer la nuit sur la corde à linge
+🐘🧠|Avoir une mémoire d'éléphant
+😂🟡|Rire jaune
+🍎🍎🍎📏|Être haut comme trois pommes
+🥕🔥|Les carottes sont cuites
+🥗🗣️|Raconter des salades
+😳🍅|Être rouge comme une tomate
+🚶🥚|Marcher sur des œufs`}};
+for(const k in EP)EP[k].l=EP[k].l.split('\n');
+const HP={qc:{n:'Québec et Canada',l:`Fondation de Québec|1608
+Fondation de Montréal|1642
+Confédération canadienne|1867
+Ouverture du Château Frontenac|1893
+Découverte de l'insuline à Toronto|1921
+Ouverture du pont Jacques-Cartier|1930
+Droit de vote des femmes au Québec|1940
+Adoption du drapeau fleurdelisé|1948
+Début de la Révolution tranquille|1960
+Ouverture du premier pont Champlain|1962
+Premier Tim Hortons|1964
+Adoption du drapeau unifolié|1965
+Ouverture du métro de Montréal|1966
+Expo 67 à Montréal|1967
+Crise d'Octobre|1970
+Jeux olympiques de Montréal|1976
+Inauguration de la Tour CN|1976
+Adoption de la loi 101|1977
+Première de Passe-Partout|1977
+Premier référendum sur la souveraineté|1980
+Marathon de l'espoir de Terry Fox|1980
+Rapatriement de la Constitution|1982
+Premier Festival Juste pour rire|1983
+Fondation du Cirque du Soleil|1984
+Lancement de MusiquePlus|1986
+Arrivée du huard, la pièce de 1 $|1987
+Céline Dion gagne l'Eurovision|1988
+Première de La Petite Vie|1993
+Deuxième référendum sur la souveraineté|1995
+Arrivée de la pièce de 2 $|1996
+Ouverture du Centre Molson|1996
+Crise du verglas|1998
+Création du Nunavut|1999
+Mariage entre personnes de même sexe au Canada|2005
+Fin de la pièce d'un cent|2013
+Légalisation du cannabis au Canada|2018
+Ouverture du pont Samuel-De Champlain|2019`},
+monde:{n:'Monde',l:`Christophe Colomb arrive en Amérique|1492
+Indépendance des États-Unis|1776
+Révolution française|1789
+Inauguration de la statue de la Liberté|1886
+Inauguration de la tour Eiffel|1889
+Naufrage du Titanic|1912
+Ouverture du canal de Panama|1914
+Début de la Première Guerre mondiale|1914
+Fin de la Première Guerre mondiale|1918
+Inauguration de l'Empire State Building|1931
+Début de la Seconde Guerre mondiale|1939
+Fin de la Seconde Guerre mondiale|1945
+Couronnement d'Élisabeth II|1953
+Première ascension de l'Everest|1953
+Ouverture de Disneyland|1955
+Lancement de Spoutnik|1957
+Construction du mur de Berlin|1961
+Premier humain dans l'espace|1961
+Assassinat de John F. Kennedy|1963
+Premiers pas sur la Lune|1969
+Festival de Woodstock|1969
+Mort d'Elvis Presley|1977
+Accident de Tchernobyl|1986
+Chute du mur de Berlin|1989
+Nelson Mandela devient président|1994
+Ouverture du tunnel sous la Manche|1994
+Mort de la princesse Diana|1997
+Attentats du 11 septembre|2001
+Arrivée des pièces et billets en euros|2002
+Élection de Barack Obama|2008
+Mort de Michael Jackson|2009
+Incendie de Notre-Dame de Paris|2019
+Début de la pandémie de COVID-19|2020
+Mort de la reine Élisabeth II|2022`},
+techno:{n:'Inventions et techno',l:`Invention du téléphone|1876
+L'ampoule d'Edison|1879
+Invention du basketball|1891
+Premier vol des frères Wright|1903
+La Ford Model T|1908
+Découverte de la pénicilline|1928
+Structure de l'ADN découverte|1953
+Première poupée Barbie|1959
+La motoneige Ski-Doo|1959
+Première greffe du cœur|1967
+Premier courriel|1971
+Invention du cube Rubik|1974
+Fondation de Microsoft|1975
+Fondation d'Apple|1976
+Sortie du Walkman|1979
+Sortie de Pac-Man|1980
+Premier vol du Canadarm|1981
+Premier disque compact en magasin|1982
+Sortie de Super Mario Bros.|1985
+Invention du World Wide Web|1989
+Sortie du Game Boy|1989
+Lancement du télescope Hubble|1990
+Premier texto|1992
+Fondation d'Amazon|1994
+Sortie de Windows 95|1995
+Naissance de la brebis clonée Dolly|1996
+Fondation de Google|1998
+Lancement de Wikipédia|2001
+Premier iPod|2001
+Lancement de Facebook|2004
+Lancement de YouTube|2005
+Lancement de Twitter|2006
+Pluton n'est plus une planète|2006
+Premier iPhone|2007
+Premier iPad|2010
+Lancement d'Instagram|2010
+Sortie de Minecraft (version complète)|2011
+Sortie de Pokémon Go|2016
+Première image d'un trou noir|2019
+Lancement de ChatGPT|2022`},
+ecran:{n:'Films et télé',l:`Première apparition de Mickey Mouse|1928
+Première apparition de Tintin|1929
+Blanche-Neige et les sept nains (film)|1937
+Première apparition de Superman|1938
+Le Magicien d'Oz (film)|1939
+Première apparition d'Astérix|1959
+Première de Star Trek|1966
+Première de Sesame Street|1969
+Les Dents de la mer|1975
+Première de Saturday Night Live|1975
+La Guerre des étoiles|1977
+Lancement de MTV|1981
+E.T. l'extra-terrestre|1982
+La Guerre des tuques|1984
+Retour vers le futur|1985
+Première des Simpson|1989
+Maman, j'ai raté l'avion|1990
+Le Parc jurassique|1993
+Le Roi lion|1994
+Première de Friends|1994
+Histoire de jouets|1995
+Titanic (film)|1997
+Les Boys|1997
+Premier livre de Harry Potter|1997
+La Matrice|1999
+Shrek|2001
+Premier film de Harry Potter|2001
+Trouver Nemo|2003
+Bon Cop, Bad Cop|2006
+Avatar|2009
+Première de Game of Thrones|2011
+La Reine des neiges|2013
+Première de Stranger Things|2016
+Squid Game|2021`},
+sports:{n:'Sports',l:`Premiers Jeux olympiques modernes|1896
+Fondation des Canadiens de Montréal|1909
+Fondation de la LNH|1917
+Première Coupe du monde de soccer|1930
+Jackie Robinson avec les Royaux de Montréal|1946
+Émeute Maurice Richard|1955
+Premier Super Bowl|1967
+Première saison des Expos|1969
+Série du siècle Canada-URSS|1972
+Ali contre Foreman au Zaïre|1974
+Le 10 parfait de Nadia Comaneci|1976
+Gilles Villeneuve gagne à Montréal|1978
+Miracle sur glace à Lake Placid|1980
+Wayne Gretzky échangé à Los Angeles|1988
+Jeux olympiques de Calgary|1988
+Premier championnat de Michael Jordan|1991
+Première Série mondiale des Blue Jays|1992
+Dernière Coupe Stanley des Canadiens|1993
+Départ des Nordiques de Québec|1995
+Patrick Roy échangé au Colorado|1995
+Fermeture du Forum de Montréal|1996
+Jacques Villeneuve champion de F1|1997
+Or en hockey à Salt Lake City|2002
+Départ des Expos de Montréal|2004
+Georges St-Pierre champion de l'UFC|2006
+Record du 100 m d'Usain Bolt (9,58 s)|2009
+Jeux olympiques de Vancouver|2010
+But en or de Sidney Crosby|2010
+L'Impact de Montréal entre en MLS|2012
+Championnat des Raptors de Toronto|2019`}};
+for(const k in HP)HP[k].l=HP[k].l.split('\n').map(l=>{const p=l.split('|');return{t:p[0],a:HP[k].n,y:+p[1]}});
+const W={on:false,mode:'dos',phase:'',deck:[],hit:[],pass:[],cur:null,t0:0,dur:60,iv:0};
+const WM={
+ dos:{n:'Dos à la télé',d:'Une personne tourne le dos à la télé. Les autres lui font deviner le mot affiché sans le dire : indices, mimes, bruits.',cats:()=>WP,sel:'wp',h:'Deviner qui ou quoi ?',u:'mots',tip:'Garde le téléphone hors de la vue de la personne qui devine.'},
+ interdit:{n:'Le mot interdit',d:'Une personne tourne le dos à la télé. Les autres lui font deviner le mot du haut, sans jamais dire les mots interdits affichés dessous.',tip:'Un mot interdit échappé ? Touche « Passer ».'},
+ emoji:{n:'Émojis mystères',d:'La télé affiche des émojis. Le premier qui trouve le film ou l’expression marque le point. La personne qui tient le téléphone voit la réponse et anime.',cats:()=>EP,sel:'ep',h:'Quels émojis ?',u:'énigmes',tip:'Toi seul vois la réponse. Sans télé, montre l’écran en cachant le bas.'},
+ hum:{n:'Fredonne-la',d:'La personne qui tient le téléphone fredonne la chanson affichée, sans les paroles. Les autres devinent le titre.',cats:()=>PACKS,sel:'packs',h:'Quelles chansons ?',u:'chansons',tip:'Fredonne ou siffle, sans chanter les paroles.'}};
+function wpool(){const m=W.mode;
+  if(m==='interdit')return MI.map(l=>{const p=l.split('|');return{w:p[0],no:p[1].split(',')}});
+  if(m==='emoji')return cfg.ep.flatMap(k=>EP[k]?.l||[]).map(l=>{const p=l.split('|');return{w:p[0],ans:p[1]}});
+  if(m==='hum')return cfg.packs.flatMap(k=>PACKS[k]?.l||[]).map(x=>({w:x.t,sub:x.a}));
+  return cfg.wp.flatMap(k=>WP[k]?.l||[]).map(w=>({w}))}
+const wlab=it=>it.ans?it.ans+' '+it.w:it.sub?it.w+' – '+it.sub:it.w;
 function nameRows(s){const w=s.split(' ');if(s.length<13||w.length<2)return[[s,2]];let b=1,d=1e9;
   for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' ').length,e=Math.abs(2*a-s.length);if(e<d){d=e;b=i}}
   return[[w.slice(0,b).join(' '),1.5],[w.slice(b).join(' '),1.5]]}
-function wdraw(){if(!W.deck.length)W.deck=shuffle(cfg.wp.flatMap(k=>WP[k]?.l||[]).filter(x=>!W.hit.includes(x)&&x!==W.cur));W.cur=W.deck.pop()||'';}
+function wrapRows(s,max,k){const o=[];let l='';for(const w of String(s).split(' ')){if(l&&(l+' '+w).length>max){o.push([l,k]);l=w}else l=l?l+' '+w:w}if(l)o.push([l,k]);return o}
+function wdraw(){if(!W.deck.length){const used=new Set([...W.hit,...W.pass].map(wlab));W.deck=shuffle(wpool().filter(x=>!used.has(wlab(x))));if(!W.deck.length)W.deck=shuffle(wpool())}W.cur=W.deck.pop()||null}
 const wleft=()=>Math.max(0,Math.ceil(W.dur-(Date.now()-W.t0)/1000));
 const wfmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-function wsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=true;W.phase='setup';
-  app.innerHTML=`<div class="top"><h2>Dos à la télé</h2><button class="ghost" data-a="home">Menu</button></div>
-  <p>Une personne tourne le dos à la télé. Les autres lui font deviner le mot affiché sans le dire : indices, mimes, bruits. Un point par mot trouvé avant la fin du temps.</p>
+function wsetup(b){const m=b?.dataset?.m;if(m&&WM[m]){if(m!==W.mode)W.deck=[];W.mode=m}
+  G=null;busy++;au.pause();clearInterval(W.iv);W.on=true;W.phase='setup';const D=WM[W.mode],C=D.cats?.();
+  app.innerHTML=`<div class="top"><h2>${D.n}</h2><button class="ghost" data-a="home">Menu</button></div>
+  <p>${D.d} Un point par réponse trouvée avant la fin du temps.</p>
   ${tvBtn()}
-  <section><h2>Deviner qui ou quoi ?</h2><div class="packs">${Object.entries(WP).map(([k,p])=>`<button data-a="wpack" data-k="${k}" aria-pressed="${cfg.wp.includes(k)}">${p.n}<small>${p.l.length} mots</small></button>`).join('')}</div></section>
+  ${C?`<section><h2>${D.h}</h2><div class="packs">${Object.entries(C).map(([k,p])=>`<button data-a="wpack" data-k="${k}" aria-pressed="${cfg[D.sel].includes(k)}">${p.n}<small>${p.l.length} ${D.u}</small></button>`).join('')}</div></section>`:''}
   <section><label>Durée d'une manche<select id="wd">${[60,90,120].map(n=>`<option value="${n}" ${n===cfg.wd?'selected':''}>${n} secondes</option>`).join('')}</select></label></section>
   <section><p class="msg" id="wm" role="status"></p><button class="go" data-a="wgo">Commencer la manche</button></section>`;
   Tv.who();paint();scrollTo(0,0)}
-function wplay(){
+function wplay(){const it=W.cur,m=W.mode,sm='<small style="display:block;margin-top:10px;font-size:17px">';
   app.innerHTML=`<div class="top"><div class="score"><span class="cur" id="wt">${wfmt(wleft())}</span><span id="wn">${plur(W.hit.length,'trouvé')}</span></div><button class="ghost" data-a="wend">Arrêter</button></div>
-  <div class="rev"><b style="font-size:36px" id="ww">${esc(W.cur)}</b></div><p id="tvm" role="status"></p>
+  <div class="rev"><b style="font-size:${m==='emoji'?54:34}px" id="ww">${esc(it.w)}</b>${it.no?sm+'Interdits : '+it.no.map(esc).join(' · ')+'</small>':it.ans?sm+'Réponse : '+esc(it.ans)+'</small>':it.sub?sm+esc(it.sub)+'</small>':''}</div><p id="tvm" role="status"></p>
   <button class="go" data-a="whit">Trouvé !</button><p></p><button class="ghost" style="width:100%" data-a="wskip">Passer</button>
-  <p>Garde le téléphone hors de la vue de la personne qui devine.</p>`}
-function wend(){clearInterval(W.iv);if(W.phase!=='play')return;W.phase='end';if(W.cur)W.pass.push(W.cur);W.cur='';
+  <p>${WM[m].tip}</p>`}
+function wend(){clearInterval(W.iv);if(W.phase!=='play')return;W.phase='end';if(W.cur)W.pass.push(W.cur);W.cur=null;const n=W.hit.length;
   app.innerHTML=`<div class="top"><h2>Temps écoulé !</h2><button class="ghost" data-a="home">Menu</button></div>
-  <div class="rev"><span class="big">${W.hit.length}</span><b>${W.hit.length>1?'mots trouvés':'mot trouvé'}</b></div>
-  <button class="go" data-a="wgo">Nouvelle manche</button><p></p><button class="ghost" style="width:100%" data-a="whome">Changer les catégories</button>
-  ${W.hit.length?`<section><h2>Trouvés</h2><p>${W.hit.map(esc).join(' · ')}</p></section>`:''}
-  ${W.pass.length?`<section><h2>Pas trouvés</h2><p>${W.pass.map(esc).join(' · ')}</p></section>`:''}`;
+  <div class="rev"><span class="big">${n}</span><b>${n>1?'réponses trouvées':'réponse trouvée'}</b></div>
+  <button class="go" data-a="wgo">Nouvelle manche</button><p></p><button class="ghost" style="width:100%" data-a="whome">Réglages du jeu</button>
+  ${n?`<section><h2>Trouvés</h2><p>${W.hit.map(x=>esc(wlab(x))).join(' · ')}</p></section>`:''}
+  ${W.pass.length?`<section><h2>Pas trouvés</h2><p>${W.pass.map(x=>esc(wlab(x))).join(' · ')}</p></section>`:''}`;
   Tv.who();scrollTo(0,0)}
 function wgo(){const m=document.getElementById('wm');
-  if(!cfg.wp.some(k=>WP[k])){if(m)m.textContent='Choisis au moins une catégorie.';return}
-  store.set('cfg',cfg);W.dur=cfg.wd;W.hit=[];W.pass=[];W.cur='';wdraw();W.t0=Date.now();W.phase='play';
+  if(!wpool().length){if(m)m.textContent='Choisis au moins une catégorie.';return}
+  store.set('cfg',cfg);W.dur=cfg.wd;W.hit=[];W.pass=[];W.cur=null;wdraw();W.t0=Date.now();W.phase='play';
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
   clearInterval(W.iv);W.iv=setInterval(()=>{const e=document.getElementById('wt');if(e)e.textContent=wfmt(wleft());if(!wleft())wend()},250);
   wplay();Tv.who();scrollTo(0,0)}
-function wnext(found){(found?W.hit:W.pass).push(W.cur);wdraw();
-  document.getElementById('ww').textContent=W.cur;document.getElementById('wn').textContent=plur(W.hit.length,'trouvé');Tv.who()}
+function wnext(found){(found?W.hit:W.pass).push(W.cur);wdraw();wplay();Tv.who()}
 
-/* ---- Écrans ---- */
+/* ---- Réglages : Pif l'histoire et Blind test ---- */
+const sel=(id,opts,v,u)=>`<select id="${id}">${opts.map(n=>`<option value="${n}" ${n===v?'selected':''}>${n}${u||''}</option>`).join('')}</select>`;
+function hsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
+  app.innerHTML=`<div class="top"><h2>Pif l'histoire</h2><button class="ghost" data-a="home">Menu</button></div>
+  <p>Comme Pif l'année, sans musique : un événement apparaît et tout le monde décide où il va dans la ligne du temps.</p>
+  ${tvBtn()}
+  <section><h2>Quels sujets ?</h2><div class="packs">${Object.entries(HP).map(([k,p])=>`<button data-a="hpack" data-k="${k}" aria-pressed="${cfg.hp.includes(k)}">${p.n}<small>${p.l.length} cartes</small></button>`).join('')}</div></section>
+  <section><label>Cartes pour gagner${sel('hg',[5,7,10,12,15],cfg.hg)}</label></section>
+  <section><p class="msg" id="sm" role="status"></p><button class="go" data-a="hstart">Commencer une partie</button></section>`;paint();scrollTo(0,0)}
+function bsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
+  app.innerHTML=`<div class="top"><h2>Blind test express</h2><button class="ghost" data-a="home">Menu</button></div>
+  <p>Un extrait joue. Le premier qui nomme la chanson ou l'artiste marque un point : touche son nom.</p>
+  ${tvBtn()}
+  <section><h2>Qui joue ?</h2>${cfg.pl.map((n,i)=>`<div class="team"><input id="p${i}" data-p="${i}" maxlength="18" aria-label="Nom du joueur ${i+1}" value="${esc(n)}">${cfg.pl.length>2?`<button class="ghost" data-a="pdel" data-i="${i}" aria-label="Retirer ${esc(n)}">Retirer</button>`:''}</div>`).join('')}
+  ${cfg.pl.length<8?`<p><button class="ghost" data-a="padd">Ajouter un joueur</button></p>`:''}</section>
+  <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.l.length} chansons</small></button>`).join('')}</div></section>
+  <section><label>Points pour gagner${sel('bg',[5,10,15,20],cfg.bg)}</label></section>
+  <section><p class="msg" id="sm" role="status"></p><button class="go" data-a="bstart">Commencer une partie</button></section>`;paint();scrollTo(0,0)}
+
+/* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
-  G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 14</small></p>
+  G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 15</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
-  <section>${tvBtn()}<button style="width:100%" data-a="whome">Autre jeu : Dos à la télé</button></section>
+  <section>${tvBtn()}</section>
+  <section><h2>Les autres jeux</h2><div class="packs">
+  <button data-a="bhome">Blind test express<small>Le plus rapide à nommer la chanson</small></button>
+  <button data-a="whome" data-m="hum">Fredonne-la<small>Fredonne, les autres devinent</small></button>
+  <button data-a="hhome">Pif l'histoire<small>Place les événements en ordre</small></button>
+  <button data-a="whome" data-m="dos">Dos à la télé<small>Fais deviner le mot affiché</small></button>
+  <button data-a="whome" data-m="interdit">Le mot interdit<small>Sans dire les mots défendus</small></button>
+  <button data-a="whome" data-m="emoji">Émojis mystères<small>Devine le film ou l'expression</small></button>
+  </div></section>
+  <section><h2>Pif l'année</h2><p>Le jeu musical : règle-le ci-dessous.</p></section>
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.d} · ${p.l.length}</small></button>`).join('')}</div>
   <details ${cfg.mine?'open':''}><summary>Ajouter mes propres chansons</summary><p>Une par ligne : titre ; artiste ; année</p><textarea id="mine" rows="5" placeholder="Hallelujah ; Leonard Cohen ; 1984">${esc(cfg.mine)}</textarea><p id="cnt"></p></details></section>
   <section class="two"><label>Cartes pour gagner<select id="goal">${[5,7,10,12,15].map(n=>`<option ${n===cfg.goal?'selected':''}>${n}</option>`)}</select></label>
@@ -1884,14 +2277,16 @@ const tvBtn=()=>`<p><button class="ghost" style="width:100%" data-a="tv" id="tv"
 const disc=()=>`<button class="disc" id="disc" data-a="play" aria-label="Lecture ou pause"></button><div class="bar"><i id="pos"></i></div>${tvBtn()}`;
 const plur=(n,w)=>n+' '+w+(n>1?'s':'');
 function render(){
-  const T=G.teams[G.cur],P=G.phase;
-  const head=`<div class="top"><div class="score"><span class="cur">${plur(T.tl.length,'carte')} sur ${G.goal}</span><span>${plur(G.miss||0,'erreur')}</span></div><button class="ghost" data-a="menu">Menu</button></div>`;
+  const T=G.teams[G.cur],P=G.phase,M=G.mode||'pif',B=M==='blind',H=M==='hist',ttl=H?'C’était en quelle année ?':B?'Qui chante ?':'Chanson mystère';
+  const head=`<div class="top"><div class="score">${B?G.pl.map(p=>`<span>${esc(p.n)} · ${p.pts}</span>`).join(''):`<span class="cur">${plur(T.tl.length,'carte')} sur ${G.goal}</span><span>${plur(G.miss||0,'erreur')}</span>`}</div><button class="ghost" data-a="menu">Menu</button></div>`;
   let h=head;
-  if(P==='load')h+=`<h2>Chanson mystère</h2><div class="disc on"></div><p class="msg">On cherche un disque…</p>`;
+  if(P==='load')h+=`<h2>${ttl}</h2><div class="disc on"></div><p class="msg">${H?'On pige une carte…':'On cherche un disque…'}</p>`;
   else if(P==='err')h+=blocked||self!==top?`<h2>Ouvre le jeu dans Chrome</h2><p>Tu es dans un aperçu qui bloque la musique. Le jeu, lui, est correct.</p><p>1. Télécharge le fichier avec le bouton de téléchargement ou de partage.<br>2. Ouvre l'application Fichiers (« Mes fichiers » sur Samsung), puis Téléchargements.<br>3. Touche pif-l-annee.html et choisis Chrome.</p>`:`<p class="msg">Impossible d'aller chercher la musique. Vérifie la connexion internet, et désactive un bloqueur de pub ou un DNS filtrant (Pi-hole, AdGuard) s'il y en a un.</p><button class="go" data-a="retry">Réessayer</button>`;
   else if(P==='out')h+=`<p class="msg">Toutes les chansons ont été jouées !</p><button class="go" data-a="reshuffle">Rebrasser le paquet</button>`;
-  else if(P==='listen')h+=`<h2>Chanson mystère</h2>${disc()}<div class="row"><button class="ghost" data-a="skip">Changer de chanson</button></div>
-    <section><h2>Où va-t-elle ?</h2><p>La chanson qui joue est cachée. Les cartes ci-dessous sont déjà placées et servent de repères.</p>${timeline(T.tl,'place')}</section><div class="sticky"><button class="go" data-a="lock" ${G.gap==null?'disabled':''}>${G.gap==null?'Choisis un emplacement':'Je confirme'}</button></div>`;
+  else if(P==='listen'){
+    h+=`<h2>${ttl}</h2>`+(H?`<div class="rev"><b>${esc(G.song.t)}</b>${esc(G.song.a)}</div>${tvBtn()}`:disc())+`<div class="row"><button class="ghost" data-a="skip">${H?'Changer de carte':'Changer de chanson'}</button></div>`;
+    if(B)h+=`<section><h2>Qui a trouvé en premier ?</h2><div class="packs">${G.pl.map((p,i)=>`<button data-a="bpt" data-i="${i}" aria-pressed="true">${esc(p.n)}<small>${plur(p.pts,'point')}</small></button>`).join('')}</div><p></p><button class="ghost" style="width:100%" data-a="bpt" data-i="-1">Personne : voir la réponse</button></section>`;
+    else h+=`<section><h2>${H?'Où va cette carte ?':'Où va-t-elle ?'}</h2><p>${H?'Place l’événement parmi les cartes déjà placées.':'La chanson qui joue est cachée. Les cartes ci-dessous sont déjà placées et servent de repères.'}</p>${timeline(T.tl,'place')}</section><div class="sticky"><button class="go" data-a="lock" ${G.gap==null?'disabled':''}>${G.gap==null?'Choisis un emplacement':'Je confirme'}</button></div>`}
   else if(P==='steal'){
     const can=G.teams.map((t,i)=>i).filter(i=>i!==G.cur&&G.teams[i].tok>0);
     h+=`<h2>${G.steal==null?'Quelqu’un veut voler ?':esc(G.teams[G.steal].n)+' tente le vol'}</h2>${disc()}
@@ -1900,11 +2295,11 @@ function render(){
     <div class="sticky"><button class="go" data-a="reveal" ${G.steal!=null&&G.sgap==null?'disabled':''}>${G.steal!=null&&G.sgap==null?'Choisis un emplacement':'Voir la réponse'}</button></div>`}
   else if(P==='reveal'){
     const s=G.song,w=G.who;
-    const m=w==null?'Raté ! La carte est défaussée.':'Bien placé ! La carte s’ajoute à la ligne du temps.';
+    const m=B?(w==null?'Personne n’a trouvé.':'Point pour '+G.pl[w].n+' !'):w==null?'Raté ! La carte est défaussée.':'Bien placé ! La carte s’ajoute à la ligne du temps.';
     h+=`<div class="rev"><span class="big">${s.y}</span><b>${esc(s.t)}</b>${esc(s.a)}${G.src?`<small style="display:block;margin-top:10px">Extrait joué : ${esc(G.src)}</small>`:''}</div><p class="msg">${esc(m)}</p>
-    ${G.win!=null?`<h1 style="text-align:center;margin:20px 0">Gagné ${G.miss?'avec '+plur(G.miss,'erreur'):'sans erreur'} !</h1><button class="go" data-a="home">Nouvelle partie</button>`:
-    `<div class="row"><button class="ghost" data-a="wrong">Mauvaise chanson : annuler ce tour</button></div><p></p><button class="go" data-a="next">Tour suivant</button>`}
-    <section><h2>Ligne du temps</h2><p></p>${timeline(G.teams[w??G.cur].tl,'')}</section>`}
+    ${G.win!=null?`<h1 style="text-align:center;margin:20px 0">${B?esc(G.pl[G.win].n)+' gagne !':'Gagné '+(G.miss?'avec '+plur(G.miss,'erreur'):'sans erreur')+' !'}</h1><button class="go" data-a="home">Nouvelle partie</button>`:
+    `<div class="row"><button class="ghost" data-a="wrong">${H?'Annuler ce tour':'Mauvaise chanson : annuler ce tour'}</button></div><p></p><button class="go" data-a="next">${B?'Chanson suivante':'Tour suivant'}</button>`}
+    ${B?`<section><h2>Pointage</h2>${[...G.pl].sort((a,b)=>b.pts-a.pts).map(p=>`<div class="card" style="margin-bottom:8px;--c:var(--red)"><span class="big">${p.pts}</span><span><b>${esc(p.n)}</b></span></div>`).join('')}</section>`:`<section><h2>Ligne du temps</h2><p></p>${timeline(T.tl,'')}</section>`}`}
   app.innerHTML=h;paint()}
 function paint(){const on=Tv.on()?Tv.playing():!au.paused,d=document.getElementById('disc');
   if(d&&d.dataset.on!==String(on)){d.dataset.on=on;d.classList.toggle('on',on);d.innerHTML=on?'':'<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>'}
@@ -1921,7 +2316,13 @@ const A={
   menu(){save();setup()},
   reshuffle(){G.deck=fillDeck().filter(s=>!G.teams.some(t=>t.tl.some(c=>key(c)===key(s))));if(G.deck.length)newSong();else setup()},
   whome:wsetup,wgo,wend,whit(){wnext(true)},wskip(){wnext(false)},
-  wpack(b){const k=b.dataset.k,i=cfg.wp.indexOf(k);i<0?cfg.wp.push(k):cfg.wp.splice(i,1);b.setAttribute('aria-pressed',i<0);W.deck=[];store.set('cfg',cfg)},
+  wpack(b){const a=cfg[WM[W.mode].sel],k=b.dataset.k,i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);b.setAttribute('aria-pressed',i<0);W.deck=[];store.set('cfg',cfg)},
+  hhome:hsetup,bhome:bsetup,hstart(){start('hist')},bstart(){start('blind')},
+  hpack(b){const k=b.dataset.k,i=cfg.hp.indexOf(k);i<0?cfg.hp.push(k):cfg.hp.splice(i,1);b.setAttribute('aria-pressed',i<0);store.set('cfg',cfg)},
+  padd(){cfg.pl.push('Joueur '+(cfg.pl.length+1));bsetup()},pdel(b){cfg.pl.splice(+b.dataset.i,1);bsetup()},
+  bpt(b){const i=+b.dataset.i,s=G.song,ok=i>=0;G.who=ok?i:null;if(ok&&++G.pl[i].pts>=G.goal)G.win=i;G.phase='reveal';
+    if(Tv.on())Tv.load(G.url,{t:s.y+' · '+s.t,s:s.a+(ok?' · Point pour '+G.pl[i].n:''),at:Tv.rp.currentTime||0,play:Tv.playing(),y:String(s.y),t0:s.t,a:s.a,r:ok?'Point pour '+G.pl[i].n:'Personne n’a trouvé',ok});
+    render();save();scrollTo(0,0)},
   tv(){Tv.connect()},
   play(){if(Tv.on())Tv.toggle();else if(au.paused)play();else au.pause()},
   gap(b){const i=+b.dataset.i;if(G.phase==='steal')G.sgap=i;else G.gap=i;render()},
@@ -1930,7 +2331,7 @@ const A={
   unsteal(){G.steal=null;G.sgap=null;render()},
   reveal(){reveal()},
   bonus(){const T=G.teams[G.cur];G.bonus=!G.bonus;T.tok+=G.bonus?1:-1;save();render()},
-  wrong(){const s=G.song,T=G.teams[0];
+  wrong(){const s=G.song,T=G.teams[0];if(G.pl&&G.who!=null)G.pl[G.who].pts--;
     if(G.who==null)G.miss=Math.max(0,(G.miss||0)-1);T.tl=T.tl.filter(c=>key(c)!==key(s));
     store.set('bad',[...store.get('bad',[]),key(s)]);newSong();scrollTo(0,0)},
   skip(){newSong()},
@@ -1941,7 +2342,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.d
 app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.n!=null)cfg.names[+t.dataset.n]=t.value;
   if(t.id==='mine'){cfg.mine=t.value;count()}
-  if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
+  if(t.dataset.p!=null)cfg.pl[+t.dataset.p]=t.value;if(t.id==='hg')cfg.hg=+t.value;if(t.id==='bg')cfg.bg=+t.value;if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
 setup();paint();
 }
 </script></body></html>
