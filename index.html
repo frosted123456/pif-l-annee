@@ -383,7 +383,10 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   hush(){if(this.on()){this.seq++;try{this.ses().getMediaSession()?.pause(null,()=>{},()=>{})}catch{}}},
   toggle(){if(this.rp.isMediaLoaded&&this.rp.playerState!=='IDLE')this.rc.playOrPause();else this.load(G.url)},
   async load(url,ans){const n=++this.seq,C=chrome.cast.media,i=new C.MediaInfo(url,/\.mp3/.test(url)?'audio/mpeg':'audio/mp4');
-    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title='Chanson mystère';const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];if(ys.length)i.metadata.subtitle='Repères : '+ys.join(' · ');
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title='Chanson mystère';const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];
+    /* la télé coupe les lignes trop longues : au-delà de 5 années, on les répartit sur les deux lignes */
+    if(ys.length>5){const k=Math.ceil(ys.length*.4);i.metadata.title=ys.slice(0,k).join(' ');i.metadata.subtitle=ys.slice(k).join(' ')}
+    else if(ys.length)i.metadata.subtitle=ys.join(' · ');
     if(ans){i.metadata.title=ans.t;i.metadata.subtitle=ans.s}
     const q=new C.LoadRequest(i);q.autoplay=ans?ans.play:true;if(ans)q.currentTime=ans.at;
     try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('')}
@@ -450,7 +453,7 @@ function nextTurn(){G.cur=(G.cur+1)%G.teams.length;if(!G.cur)G.turn++;newSong();
 /* ---- Écrans ---- */
 function setup(){
   G=null;busy++;au.pause();const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 10</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 11</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.d} · ${p.l.length}</small></button>`).join('')}</div>
