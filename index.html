@@ -1251,7 +1251,7 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   on(){return !!this.rp?.isConnected&&!!this.ses()},
   name(){return this.ses()?.getCastDevice()?.friendlyName||'télé'},
   label(){return this.on()?'Télé connectée : '+this.name()+' · Déconnecter':'Connecter la télé'},
-  stop(){try{this.ctx.endCurrentSession(true)}catch{}this.say('');setTimeout(paint,300)},
+  stop(){try{this.ctx.endCurrentSession(true)}catch{}this.say('Télé déconnectée. Attends quelques secondes avant de la reconnecter.');setTimeout(paint,300)},
   playing(){return this.rp.playerState==='PLAYING'||this.rp.playerState==='BUFFERING'},
   pos(){return this.rp.duration?this.rp.currentTime/this.rp.duration:0},
   say(m){const e=document.getElementById('tvm');if(e)e.textContent=m},
@@ -1277,20 +1277,13 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   async connect(){
     if(!this.ctx)return this.say(window.isSecureContext?'Google Cast n’est pas disponible dans ce navigateur. Ouvre le jeu dans Chrome.':'Chrome exige une adresse https pour garder la télé connectée. Le jeu doit être hébergé plutôt qu’ouvert comme fichier.');
     if(!navigator.presentation)return this.say('Ce navigateur ne peut pas se connecter à la télé. Ouvre cette page dans Google Chrome.');
-    this.say('');try{const e=await this.ctx.requestSession();if(e)throw e}
-    catch(e){const c=e?.code||e;if(c!=='cancel')this.say(c==='receiver_unavailable'?'Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.':'Connexion impossible ('+c+'). Utilise Google Chrome, coupe le VPN et vérifie que la télé est sur le même Wi-Fi.')}},
-  /* Dos à la télé : le mot en image, une piste silencieuse sert de minuterie à l'écran */
-  who(fl){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end',m=W.mode,D=WM[m],it=W.cur,all=m==='emoji'||m==='hum',k=W.hit.length;
-    const i=new C.MediaInfo(new URL('silence-'+(p?W.dur:60)+'.mp3',location.href).href,'audio/mpeg');
-    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();
-    i.metadata.title=p?(fl?fl.t:all?D.n:it.w):e?'Temps écoulé !':D.n;
-    i.metadata.subtitle=p?(fl?'Point pour '+fl.by:m==='interdit'?'Interdits : '+it.no.join(', '):m==='emoji'?'Qui trouve en premier ?':m==='hum'?'Quelle chanson est fredonnée ?':'Fais deviner sans dire le mot'):e?k+(k>1?' réponses trouvées':' réponse trouvée'):all?'Tout le monde joue':'Qui devine ? Tourne le dos à la télé';
-    const img=this.noImg?null:!p?(e?tvImg(wscore().slice(0,6).map(x=>[x[0]+' : '+x[1],1]),'Pointage','#1d6f5c',1):all?tvImg(wrapRows(D.n,14,1.5),'On joue à','#8f1d1f',1):tvImg(wrapRows(pname(W.who)+' devine',14,1.4),D.n,'#8f1d1f',1))
-      :fl?tvImg([...wrapRows(fl.t,18,1.4),...(fl.s?[[fl.s,.8]]:[])],'Point pour '+fl.by,'#1d6f5c'):m==='interdit'?tvImg([...nameRows(it.w).map(x=>[x[0],x[1]*.8]),...it.no.map(x=>['× '+x,.62])],'Le mot interdit','#5a2d82')
-      :m==='emoji'?tvImg([[it.w,2.4]],'Émojis mystères','#1c3f6e'):m==='hum'?tvImg([['Quelle chanson ?',1.5]],'Fredonne-la','#b3541e'):tvImg(nameRows(it.w),'Fais deviner','#1c3f6e');
-    if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
-    const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(W.dur-2,Math.max(0,(Date.now()-W.t0)/1000)):0;
-    Promise.resolve(this.ses().loadMedia(q)).then(x=>{if(x)throw x}).catch(x=>{if(img&&!this.noImg){this.noImg=true;this.who()}else if(n===this.seq)this.say('La télé a refusé l’affichage ('+(x?.code||x)+').')})},
+    this.say('');
+    for(let k=0;k<2;k++){let c;try{c=await this.ctx.requestSession()}catch(e){c=e?.code||e}
+      if(!c)return;if(c==='cancel')return;
+      if(c==='receiver_unavailable')return this.say('Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.');
+      if(k)return this.say('Connexion impossible ('+c+'). Une ancienne connexion est peut-être restée ouverte : arrête la diffusion dans les notifications du téléphone, ferme cet onglet, rouvre le jeu et réessaie. Si ça persiste, coupe le VPN et éteins puis rallume la télé.');
+      /* première erreur : on ferme une éventuelle session restée ouverte, puis on réessaie une fois */
+      this.say('Nouvel essai…');try{this.ctx.endCurrentSession(true)}catch{}await new Promise(r=>setTimeout(r,1200))}},
   init(){const F=cast.framework;this.ctx=F.CastContext.getInstance();
     this.ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
     this.rp=new F.RemotePlayer();this.rc=new F.RemotePlayerController(this.rp);
@@ -2284,7 +2277,7 @@ function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=f
 /* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
   G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 19</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 20</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
