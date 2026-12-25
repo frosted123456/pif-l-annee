@@ -1234,7 +1234,8 @@ async function getSong(){
 /* Image envoyée à la télé : toutes les années (ou la réponse), dessinée sur le téléphone.
    Le contenu reste dans la bande centrale pour survivre à un recadrage 16:9. */
 function grid(ys){const n=ys.length,per=n<=4?n:n<=9?3:n<=12?4:5,o=[];for(let i=0;i<n;i+=per)o.push(ys.slice(i,i+per).join('   '));return o}
-function tvImg(rows,head,bg){try{
+function scoreRows(){const t=G?(G.mode==='blind'?G.pl.map(p=>p.n+' : '+p.pts).join('  ·  '):plur(G.teams[0].tl.length,'carte')+' sur '+G.goal+' · '+plur(G.miss||0,'erreur')):wall()?wscore().map(x=>x[0]+' : '+x[1]).join('  ·  '):pname(W.who)+' : '+plur(W.hit.length,'trouvé');return wrapRows(t,34,.55)}
+function tvImg(rows,head,bg,ns){try{if(!ns)rows=[...rows,...scoreRows()];
   const S=640,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
   x.fillStyle=bg;x.fillRect(0,0,S,S);x.fillStyle='#fff6e3';x.textAlign='center';x.textBaseline='middle';
   const L=[[head,.6],...rows],tot=L.reduce((a,l)=>a+l[1],0),u=Math.min(400/tot,95);let y=S/2-u*tot/2;
@@ -1283,7 +1284,7 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();
     i.metadata.title=p?(fl?fl.t:all?D.n:it.w):e?'Temps écoulé !':D.n;
     i.metadata.subtitle=p?(fl?'Point pour '+fl.by:m==='interdit'?'Interdits : '+it.no.join(', '):m==='emoji'?'Qui trouve en premier ?':m==='hum'?'Quelle chanson est fredonnée ?':'Fais deviner sans dire le mot'):e?k+(k>1?' réponses trouvées':' réponse trouvée'):all?'Tout le monde joue':'Qui devine ? Tourne le dos à la télé';
-    const img=this.noImg?null:!p?(e?tvImg(wscore().slice(0,6).map(x=>[x[0]+' : '+x[1],1]),'Pointage','#1d6f5c'):all?tvImg(wrapRows(D.n,14,1.5),'On joue à','#8f1d1f'):tvImg(wrapRows(pname(W.who)+' devine',14,1.4),D.n,'#8f1d1f'))
+    const img=this.noImg?null:!p?(e?tvImg(wscore().slice(0,6).map(x=>[x[0]+' : '+x[1],1]),'Pointage','#1d6f5c',1):all?tvImg(wrapRows(D.n,14,1.5),'On joue à','#8f1d1f',1):tvImg(wrapRows(pname(W.who)+' devine',14,1.4),D.n,'#8f1d1f',1))
       :fl?tvImg([...wrapRows(fl.t,18,1.4),...(fl.s?[[fl.s,.8]]:[])],'Point pour '+fl.by,'#1d6f5c'):m==='interdit'?tvImg([...nameRows(it.w).map(x=>[x[0],x[1]*.8]),...it.no.map(x=>['× '+x,.62])],'Le mot interdit','#5a2d82')
       :m==='emoji'?tvImg([[it.w,2.4]],'Émojis mystères','#1c3f6e'):m==='hum'?tvImg([['Quelle chanson ?',1.5]],'Fredonne-la','#b3541e'):tvImg(nameRows(it.w),'Fais deviner','#1c3f6e');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
@@ -1331,9 +1332,9 @@ function reveal(){
   G.stole=G.steal;
   if(G.steal!=null)G.teams[G.steal].tok--;
   if(who!=null)insertAt(G.teams[who].tl,s);
-  G.who=who;G.phase='reveal';
+  G.who=who;G.phase='reveal';if(who==null)G.miss=(G.miss||0)+1;
   if(Tv.on())Tv.load(G.url,{t:s.y+' · '+s.t,s:s.a+(who!=null?' · Bien placé !':' · Raté !'),at:Tv.rp.currentTime||0,play:Tv.playing(),y:String(s.y),t0:s.t,a:s.a,r:who!=null?'Bien placé !':'Raté !',ok:who!=null});
-  if(who==null)G.miss=(G.miss||0)+1;
+  
   if(who!=null&&G.teams[who].tl.length>=G.goal)G.win=who;
   render();save();scrollTo(0,0)}
 function save(){store.set('solo',G&&G.win==null?{...G,phase:null,song:null,cur:G.phase==='reveal'?(G.cur+1)%G.teams.length:G.cur}:null)}
@@ -2265,7 +2266,7 @@ function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=f
 /* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
   G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 17</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 18</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
