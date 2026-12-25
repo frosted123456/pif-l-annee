@@ -1165,7 +1165,7 @@ const key=s=>s.t+'|'+s.a;
 const COL=['#7a4a12','#1d6f5c','#b3541e','#8d2f8f','#1c62a8','#c22f56','#3d7a1f','#5a45c0'];
 const color=y=>COL[Math.max(0,Math.floor((y-1950)/10))%COL.length];
 
-let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60,ep:['films','expr'],hp:['qc','monde','techno','ecran','sports'],hg:10,pl:['Joueur 1','Joueur 2'],bg:10,qt:'dec',qn:10},store.get('cfg',{}));
+let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60,kl:2,ep:['films','expr'],hp:['qc','monde','techno','ecran','sports'],hg:10,pl:['Joueur 1','Joueur 2'],bg:10,qt:'dec',qn:10},store.get('cfg',{}));
 let G=null,next=null,busy=0,lastErr='',MODE='pif';
 const SK=()=>MODE==='hist'?'seenH':'seen';
 
@@ -1296,6 +1296,18 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
     const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(W.dur-2,Math.max(0,(Date.now()-W.t0)/1000)):0;
     Promise.resolve(this.ses().loadMedia(q)).then(x=>{if(x)throw x}).catch(x=>{if(img&&!this.noImg){this.noImg=true;this.who()}else if(n===this.seq)this.say('La télé a refusé l’affichage ('+(x?.code||x)+').')})},
+  /* Stop la machine ! : la télé fait le compte à rebours (piste de tic-tac) et affiche l'avancement */
+  kb(){if(!this.on()||!K.on)return;const n=++this.seq,C=chrome.cast.media,p=K.phase==='play',e=K.phase==='end',ok=K.mods.filter(m=>m.ok).length;
+    const i=new C.MediaInfo(new URL('tick-'+K.dur+'.mp3',location.href).href,'audio/mpeg');
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title='Stop la machine !';
+    i.metadata.subtitle=p?'Modules réglés : '+ok+' sur '+K.mods.length+' · Erreurs : '+K.err+' sur 3':e?(K.won?'Machine arrêtée !':'POUF ! '+K.why):'Un opérateur, des experts avec le manuel';
+    const img=this.noImg?null:p?tvImg([[ok+' sur '+K.mods.length,2.2],['modules réglés',.8],['Erreurs : '+K.err+' sur 3',1]],'Stop la machine !','#1c3f6e',1)
+      :e?(K.won?tvImg([['Machine arrêtée !',1.5],['Il restait '+wfmt(K.left),1]],'Bravo','#1d6f5c',1):tvImg([['POUF !',2.4],[K.why,.9]],'Confettis partout','#8f1d1f',1))
+      :tvImg(wrapRows('Stop la machine !',12,1.6),'On joue à','#8f1d1f',1);
+    if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
+    const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(K.dur-2,Math.max(0,(Date.now()-K.t0)/1000)):0;
+    Promise.resolve(this.ses().loadMedia(q)).then(x=>{if(x)throw x;try{if(C.VolumeRequest)this.ses().getMediaSession().setVolume(new C.VolumeRequest(new chrome.cast.Volume(.8,false)),()=>{},()=>{})}catch{}})
+      .catch(x=>{if(img&&!this.noImg){this.noImg=true;this.kb()}else if(n===this.seq)this.say('La télé a refusé l’affichage ('+(x?.code||x)+').')})},
   init(){const F=cast.framework;this.ctx=F.CastContext.getInstance();
     this.ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
     this.rp=new F.RemotePlayer();this.rc=new F.RemotePlayerController(this.rp);
@@ -1305,7 +1317,7 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
       else if(!p.isMediaLoaded&&this.cur&&this.dur&&this.pos0>this.dur-3&&this.on()&&G&&(G.phase==='listen'||G.phase==='reveal')){const c=this.cur;this.load(c.url,c.ans&&{...c.ans,at:0})}
       paint()});
     this.rc.addEventListener(F.RemotePlayerEventType.IS_CONNECTED_CHANGED,()=>{
-      if(this.on()){au.pause();if(G&&(G.phase==='listen'||G.phase==='steal'))this.load(G.url);else if(W.on)this.who()}paint()})}
+      if(this.on()){au.pause();if(G&&(G.phase==='listen'||G.phase==='steal'))this.load(G.url);else if(W.on)this.who();else if(K.on)this.kb()}paint()})}
 };
 window.__onGCastApiAvailable=ok=>{if(ok){try{Tv.init()}catch(e){Tv.ctx=null}paint()}};
 if(window.isSecureContext){const c=document.createElement('script');c.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';document.head.append(c)}
@@ -2290,10 +2302,81 @@ function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=f
   <section><label>Points pour gagner${sel('bg',[5,10,15,20],cfg.bg)}</label></section>
   <section><p class="msg" id="sm" role="status"></p><button class="go" data-a="bstart">Commencer une partie</button></section>`;paint();scrollTo(0,0)}
 
-/* ---- Écrans ---- *//* ---- Écrans ---- */
+/* ---- Stop la machine ! : jeu coopératif. Un téléphone tient la machine, les autres lisent le manuel ---- */
+const KC={rouge:'#e5383b',bleu:'#2f6fd0',jaune:'#ffc93c',vert:'#2e9e5b',blanc:'#ffffff',noir:'#151515'};
+const KL={1:{n:'Facile : 2 modules, 4 minutes',m:2,d:240},2:{n:'Moyen : 3 modules, 4 minutes',m:3,d:240},3:{n:'Difficile : 4 modules, 5 minutes',m:4,d:300}};
+const KN={fils:'Les fils',code:'Le code',inter:'Les interrupteurs',bouton:'Le gros bouton'};
+const K={on:false,phase:'',lvl:2,dur:240,t0:0,err:0,mods:[],iv:0,won:false,why:'',flash:-1};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function ksol(m){
+  if(m.t==='fils'){const w=m.w,n=w.length;for(let i=0;i<n-1;i++)if(w[i]===w[i+1])return i;
+    const b={rouge:n-1,bleu:1,jaune:0,vert:Math.floor((n-1)/2),blanc:n-2,noir:2}[w[0]];return K.turbo?(b+1)%n:b}
+  if(m.t==='code'){const d=[K.piles+(K.turbo?1:0)+(K.eco?1:0),(+K.serial.slice(-1)*2)%10,[...K.serial].filter(c=>'AEU'.includes(c)).length].join('');return m.lum==='verte'?[...d].reverse().join(''):d}
+  if(m.t==='inter'){const p={'★':[1,0,1,0],'●':[0,1,1,0],'▲':[1,1,0,0],'■':[0,0,1,1]}[m.sym].slice();if(K.eco)p[m.num-1]^=1;return p}
+  return{rouge:1,bleu:2,jaune:3,vert:4}[m.c]+{GO:0,PAUSE:1,STOP:2}[m.mot]+(K.piles>=2?1:0)}
+function kgen(){const L='ABCDEFGHJKLMNPRSTUVXZ',D='0123456789';
+  K.serial=rnd(L)+rnd(L)+rnd(D)+'-'+rnd(L)+rnd(D);K.piles=1+Math.floor(Math.random()*3);K.turbo=Math.random()<.5;K.eco=Math.random()<.5;
+  const mk={fils(){return{t:'fils',w:Array.from({length:3+Math.floor(Math.random()*3)},()=>rnd(Object.keys(KC)))}},
+    code(){return{t:'code',lum:rnd(['verte','orange']),in:''}},
+    inter(){const m={t:'inter',sym:rnd(['★','●','▲','■']),num:1+Math.floor(Math.random()*4)};do{m.s=Array.from({length:4},()=>Math.random()<.5?1:0)}while(m.s.join()===ksol(m).join());return m},
+    bouton(){return{t:'bouton',c:rnd(['rouge','bleu','jaune','vert']),mot:rnd(['GO','PAUSE','STOP']),n:0}}};
+  K.mods=shuffle(Object.keys(mk)).slice(0,KL[K.lvl].m).map(k=>mk[k]())}
+const kleft=()=>Math.max(0,Math.ceil(K.dur-(Date.now()-K.t0)/1000));
+function ksetup(){G=null;busy++;au.pause();clearInterval(W.iv);clearInterval(K.iv);W.on=false;K.on=true;K.phase='setup';
+  app.innerHTML=`<div class="top"><h2>Stop la machine !</h2><button class="ghost" data-a="home">Menu</button></div>
+  <p>Jeu coopératif. Une personne tient la machine sur ce téléphone et ne la montre à personne. Les autres ouvrent le manuel sur leur propre téléphone et lui disent quoi faire, sans jamais voir la machine.</p>
+  <p>Arrêtez la machine avant la fin du compte à rebours, avec moins de 3 erreurs. Sinon : canon à confettis !</p>
+  ${tvBtn()}
+  <section><label>Niveau<select id="kl">${[1,2,3].map(n=>`<option value="${n}" ${n===cfg.kl?'selected':''}>${KL[n].n}</option>`).join('')}</select></label></section>
+  <section><button class="go" data-a="kstart">Je tiens la machine : commencer</button><p></p>
+  <button style="width:100%" data-a="kman">J'ai le manuel</button>
+  <p>Pour le manuel : ouvre ce même site sur ton téléphone, touche « Stop la machine ! », puis « J'ai le manuel ».</p></section>`;Tv.kb();paint();scrollTo(0,0)}
+function kstart(){store.set('cfg',cfg);K.lvl=cfg.kl;K.dur=KL[K.lvl].d;K.err=0;K.won=false;K.flash=-1;kgen();K.t0=Date.now();K.phase='play';K.on=true;
+  try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
+  clearInterval(K.iv);K.iv=setInterval(()=>{const e=document.getElementById('kt');if(e)e.textContent=wfmt(kleft());if(!kleft())kend(false,'Temps écoulé')},250);
+  if(!Tv.on()){au.loop=false;au.volume=.7;au.src='tick-'+K.dur+'.mp3';au.play().catch(()=>{})}
+  krender();Tv.kb();scrollTo(0,0)}
+function krender(){const sw='display:inline-block;width:20%;margin:0 2%;min-height:64px;',lit=b=>b?'allumé':'éteint';
+  app.innerHTML=`<div class="top"><div class="score"><span class="cur" id="kt">${wfmt(kleft())}</span><span>Erreurs : ${K.err} sur 3</span></div><button class="ghost" data-a="kquit">Abandonner</button></div>
+  <div class="card" style="--c:var(--red);display:block" id="kdev"><b>N° de série : ${K.serial}</b><small>Piles : ${K.piles} · Voyant TURBO : ${lit(K.turbo)} · Voyant ÉCO : ${lit(K.eco)}</small></div>
+  ${K.mods.map((m,i)=>`<section data-mod="${m.t}"><h2>${i+1}. ${KN[m.t]} ${m.ok?'✓':''}</h2>${K.flash===i?'<p class="msg">Erreur !</p>':''}${m.ok?'<p>Module réglé.</p>':
+    m.t==='fils'?m.w.map((c,j)=>`<button data-a="k" data-m="${i}" data-v="${j}" data-c="${c}" aria-label="Fil ${j+1} ${c}" style="display:block;width:100%;min-height:44px;margin:8px 0;background:${KC[c]};color:${c==='blanc'||c==='jaune'?'#151515':'#fff'};border:2px solid var(--paper);text-align:left">Fil ${j+1} · ${c}</button>`).join('')
+    :m.t==='code'?`<p>Lumière du module : <b id="klum">${m.lum}</b> · Saisi : <b>${(m.in+'___').slice(0,3).split('').join(' ')}</b></p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${[1,2,3,4,5,6,7,8,9,0].map(d=>`<button data-a="k" data-m="${i}" data-v="${d}">${d}</button>`).join('')}</div>`
+    :m.t==='inter'?`<p>Symbole : <b id="ksym" style="font-size:26px">${m.sym}</b> · Numéro : <b id="knum">${m.num}</b></p><div>${m.s.map((v,j)=>`<button data-a="k" data-m="${i}" data-v="${j}" data-s="${v}" style="${sw}${v?'':'background:var(--deep);color:var(--paper)'}">${j+1}<br>${v?'HAUT':'BAS'}</button>`).join('')}</div><p></p><button class="ghost" style="width:100%" data-a="k" data-m="${i}" data-v="ok">Valider</button>`
+    :`<p>Appuis : <b>${m.n}</b></p><button data-a="k" data-m="${i}" data-v="tap" id="kbtn" data-c="${m.c}" data-w="${m.mot}" style="display:block;width:170px;height:170px;border-radius:50%;margin:8px auto;background:${KC[m.c]};color:${m.c==='jaune'?'#151515':'#fff'};font-size:26px;font-weight:800;border:6px solid var(--paper)">${m.mot}</button><p style="text-align:center">Bouton ${m.c}</p><button class="ghost" style="width:100%" data-a="k" data-m="${i}" data-v="ok">Valider</button>`}</section>`).join('')}`;K.flash=-1}
+function kact(b){if(K.phase!=='play')return;const i=+b.dataset.m,m=K.mods[i],v=b.dataset.v;if(m.ok)return;let res=null;
+  if(m.t==='fils')res=+v===ksol(m);
+  else if(m.t==='code'){m.in+=v;if(m.in.length===3){res=m.in===ksol(m);if(!res)m.in=''}}
+  else if(m.t==='inter'){if(v==='ok')res=m.s.join()===ksol(m).join();else m.s[+v]^=1}
+  else if(v==='ok'){res=m.n===ksol(m);if(!res)m.n=0}else m.n++;
+  if(res===true){m.ok=true;try{navigator.vibrate?.(60)}catch{}}
+  if(res===false){K.err++;K.flash=i;try{navigator.vibrate?.([120,60,120])}catch{}}
+  if(K.mods.every(x=>x.ok))return kend(true);if(K.err>=3)return kend(false,'Trois erreurs');
+  krender();if(res!=null)Tv.kb()}
+function kend(won,why){clearInterval(K.iv);if(K.phase!=='play')return;K.left=kleft();K.phase='end';K.won=won;K.why=why||'';au.pause();au.loop=true;
+  app.innerHTML=`<div class="top"><h2>Stop la machine !</h2><button class="ghost" data-a="home">Menu</button></div>
+  <div class="rev"><b style="font-size:30px">${won?'Machine arrêtée !':'POUF ! Des confettis partout'}</b>${won?'Il restait '+wfmt(K.left)+' · '+plur(K.err,'erreur'):esc(K.why)+' · '+K.mods.filter(m=>m.ok).length+' sur '+K.mods.length+' modules réglés'}</div>
+  <button class="go" data-a="kstart">Nouvelle machine</button><p></p><button class="ghost" style="width:100%" data-a="khome">Changer de niveau ou de rôle</button>`;Tv.kb();scrollTo(0,0)}
+function kman(){G=null;clearInterval(K.iv);K.on=false;const T='<table style="width:100%;border-collapse:collapse;margin:8px 0">',td='style="padding:6px 8px;border-bottom:1px solid var(--deep)"',row=(a,b)=>`<tr><td ${td}><b>${a}</b></td><td ${td}>${b}</td></tr>`;
+  app.innerHTML=`<div class="top"><h2>Le manuel</h2><button class="ghost" data-a="khome">Retour</button></div>
+  <p>Tu es expert. Ne regarde jamais la machine : pose des questions à la personne qui la tient, puis dis-lui quoi faire. Demande-lui d'abord le <b>numéro de série</b>, le nombre de <b>piles</b> et l'état des voyants <b>TURBO</b> et <b>ÉCO</b>.</p>
+  <details open><summary>Les fils</summary><p>Les fils sont numérotés de haut en bas. Il faut en couper un seul.</p>
+  <p><b>1.</b> Deux fils voisins ont la même couleur ? Coupe celui du haut de la paire (la première paire en partant du haut). Rien d'autre à vérifier.</p>
+  <p><b>2.</b> Sinon, regarde la couleur du fil 1 :</p>${T}${row('Rouge','le dernier fil')}${row('Bleu','le fil 2')}${row('Jaune','le fil 1')}${row('Vert','le fil du milieu (avec 4 fils : le fil 2)')}${row('Blanc','l’avant-dernier fil')}${row('Noir','le fil 3')}</table>
+  <p><b>3.</b> Voyant TURBO allumé ? Coupe plutôt le fil juste en dessous de celui du tableau. Sous le dernier fil, on revient au fil 1.</p></details>
+  <details><summary>Le code</summary><p>Le code a trois chiffres, A, B et C.</p>
+  ${T}${row('A','nombre de piles + nombre de voyants allumés')}${row('B','dernier chiffre du numéro de série, multiplié par 2. Garde seulement les unités (7 donne 14, donc 4)')}${row('C','nombre de voyelles (A, E, U) dans le numéro de série')}</table>
+  <p>Lumière du module <b>orange</b> : tape A, B, C. Lumière <b>verte</b> : tape C, B, A.</p></details>
+  <details><summary>Les interrupteurs</summary><p>Place les quatre interrupteurs selon le symbole du module, de gauche à droite :</p>
+  ${T}${row('★','haut, bas, haut, bas')}${row('●','bas, haut, haut, bas')}${row('▲','haut, haut, bas, bas')}${row('■','bas, bas, haut, haut')}</table>
+  <p>Voyant ÉCO allumé ? Inverse ensuite l'interrupteur dont le numéro est affiché sur le module. Puis « Valider ».</p></details>
+  <details><summary>Le gros bouton</summary><p>Additionne trois nombres, appuie ce nombre de fois sur le bouton, puis « Valider ».</p>
+  ${T}${row('Couleur','rouge 1 · bleu 2 · jaune 3 · vert 4')}${row('Mot','GO 0 · PAUSE 1 · STOP 2')}${row('Piles','ajoute 1 si la machine a 2 piles ou plus')}</table></details>`;scrollTo(0,0)}
+
+/* ---- Écrans ---- */
 function setup(){
-  G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 21</small></p>
+  G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);clearInterval(K.iv);W.on=false;K.on=false;au.loop=true;const sv=store.get('solo',null);
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 22</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
@@ -2306,6 +2389,7 @@ function setup(){
   <button data-a="whome" data-m="dos">Dos à la télé<small>Fais deviner le mot affiché</small></button>
   <button data-a="whome" data-m="interdit">Le mot interdit<small>Sans dire les mots défendus</small></button>
   <button data-a="whome" data-m="emoji">Émojis mystères<small>Devine le film ou l'expression</small></button>
+  <button data-a="khome">Stop la machine !<small>Coopératif : un opérateur, des experts avec le manuel</small></button>
   </div></section>
   <section><h2>Pif l'année</h2><p>Le jeu musical : règle-le ci-dessous.</p></section>
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.d} · ${p.l.length}</small></button>`).join('')}</div>
@@ -2370,6 +2454,7 @@ const A={
   reshuffle(){G.deck=fillDeck().filter(s=>!G.teams.some(t=>t.tl.some(c=>key(c)===key(s))));if(G.deck.length)newSong();else setup()},
   whome:wsetup,wgo,wend,whit(b){wnext(true,wall()?+b.dataset.i:W.who)},wwho(b){W.who=+b.dataset.i;wsetup()},wskip(){wnext(false)},
   wpack(b){const a=cfg[WM[W.mode].sel],k=b.dataset.k,i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);b.setAttribute('aria-pressed',i<0);W.deck=[];store.set('cfg',cfg)},
+  khome:ksetup,kstart,kman,k:kact,kquit(){kend(false,'Abandon')},
   qhome:qsetup,qstart(){start('quiz')},
   qa(b){const i=+b.dataset.i,s=G.song,ok=i===G.ans;G.pick=i;G.n++;if(ok)G.ok++;G.who=ok?0:null;G.phase='reveal';if(G.n>=G.goal)G.win=0;
     if(Tv.on())Tv.load(G.url,{t:s.y+' · '+s.t,s:s.a,at:Tv.rp.currentTime||0,play:Tv.playing(),y:String(s.y),t0:s.t,a:s.a,r:ok?'Bonne réponse !':'Raté !',ok});
@@ -2399,7 +2484,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.d
 app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.n!=null)cfg.names[+t.dataset.n]=t.value;
   if(t.id==='mine'){cfg.mine=t.value;count()}
-  if(t.dataset.p!=null)cfg.pl[+t.dataset.p]=t.value;if(t.id==='qn')cfg.qn=+t.value;if(t.id==='hg')cfg.hg=+t.value;if(t.id==='bg')cfg.bg=+t.value;if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
+  if(t.dataset.p!=null)cfg.pl[+t.dataset.p]=t.value;if(t.id==='kl')cfg.kl=+t.value;if(t.id==='qn')cfg.qn=+t.value;if(t.id==='hg')cfg.hg=+t.value;if(t.id==='bg')cfg.bg=+t.value;if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
 setup();paint();
 }
 </script></body></html>
