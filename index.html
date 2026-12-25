@@ -1165,7 +1165,7 @@ const key=s=>s.t+'|'+s.a;
 const COL=['#7a4a12','#1d6f5c','#b3541e','#8d2f8f','#1c62a8','#c22f56','#3d7a1f','#5a45c0'];
 const color=y=>COL[Math.max(0,Math.floor((y-1950)/10))%COL.length];
 
-let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:''},store.get('cfg',{}));
+let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60},store.get('cfg',{}));
 let G=null,next=null,busy=0,lastErr='';
 
 /* ---- Recherche de l'extrait (Deezer, puis iTunes) ---- */
@@ -1260,12 +1260,22 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     if(!navigator.presentation)return this.say('Ce navigateur ne peut pas se connecter à la télé. Ouvre cette page dans Google Chrome.');
     this.say('');try{const e=await this.ctx.requestSession();if(e)throw e}
     catch(e){const c=e?.code||e;if(c!=='cancel')this.say(c==='receiver_unavailable'?'Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.':'Connexion impossible ('+c+'). Utilise Google Chrome, coupe le VPN et vérifie que la télé est sur le même Wi-Fi.')}},
+  /* Dos à la télé : le mot en image, une piste silencieuse sert de minuterie à l'écran */
+  who(){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end';
+    const i=new C.MediaInfo(new URL('silence-'+(p?W.dur:60)+'.mp3',location.href).href,'audio/mpeg');
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();
+    i.metadata.title=p?W.cur:e?'Temps écoulé !':'Dos à la télé';
+    i.metadata.subtitle=p?'Fais deviner sans dire le mot':e?W.hit.length+(W.hit.length>1?' mots trouvés':' mot trouvé'):'Qui devine ? Tourne le dos à la télé';
+    const img=this.noImg?null:p?tvImg(nameRows(W.cur),'Fais deviner','#1c3f6e'):e?tvImg([[String(W.hit.length),2.6],[W.hit.length>1?'mots trouvés':'mot trouvé',.9]],'Temps écoulé !','#1d6f5c'):tvImg([['Dos à la télé',1.6]],'Qui devine ?','#8f1d1f');
+    if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
+    const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(W.dur-2,Math.max(0,(Date.now()-W.t0)/1000)):0;
+    Promise.resolve(this.ses().loadMedia(q)).then(x=>{if(x)throw x}).catch(x=>{if(img&&!this.noImg){this.noImg=true;this.who()}else if(n===this.seq)this.say('La télé a refusé l’affichage ('+(x?.code||x)+').')})},
   init(){const F=cast.framework;this.ctx=F.CastContext.getInstance();
     this.ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
     this.rp=new F.RemotePlayer();this.rc=new F.RemotePlayerController(this.rp);
     this.rc.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,()=>paint());
     this.rc.addEventListener(F.RemotePlayerEventType.IS_CONNECTED_CHANGED,()=>{
-      if(this.on()){au.pause();if(G&&(G.phase==='listen'||G.phase==='steal'))this.load(G.url)}paint()})}
+      if(this.on()){au.pause();if(G&&(G.phase==='listen'||G.phase==='steal'))this.load(G.url);else if(W.on)this.who()}paint()})}
 };
 window.__onGCastApiAvailable=ok=>{if(ok){try{Tv.init()}catch(e){Tv.ctx=null}paint()}};
 if(window.isSecureContext){const c=document.createElement('script');c.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';document.head.append(c)}
@@ -1313,12 +1323,546 @@ function resume(){
     au.play().catch(()=>{});newSong()}
 function nextTurn(){G.cur=(G.cur+1)%G.teams.length;if(!G.cur)G.turn++;newSong();scrollTo(0,0)}
 
+const WP={ici:{n:'Vedettes d’ici',l:`Céline Dion
+Ginette Reno
+Guy A. Lepage
+Véronique Cloutier
+Martin Matte
+Louis-José Houde
+Marie-Mai
+Garou
+Roch Voisine
+Éric Lapointe
+Jean Leloup
+Robert Charlebois
+Gilles Vigneault
+Yvon Deschamps
+René Lévesque
+Maurice Richard
+Guy Lafleur
+Patrick Roy
+Carey Price
+Georges St-Pierre
+Mikaël Kingsbury
+Jacques Villeneuve
+Mario Lemieux
+Marie-Philip Poulin
+Sidney Crosby
+Wayne Gretzky
+Terry Fox
+Julie Payette
+Guy Laliberté
+Denis Villeneuve
+Xavier Dolan
+Patrick Huard
+Marc Labrèche
+Julie Snyder
+Charles Lafortune
+Mariana Mazza
+Sugar Sammy
+Rachid Badouri
+Lise Dion
+François Pérusse
+Jean-René Dufort
+Ricardo
+Normand Brathwaite
+Dominique Michel
+Janette Bertrand
+Fred Pellerin
+Bonhomme Carnaval
+Youppi!
+Les Cowboys Fringants
+Cœur de pirate
+Charlotte Cardin
+Justin Trudeau
+François Legault
+P.K. Subban
+Félix Leclerc
+La Bolduc
+Mitsou
+Roy Dupuis
+Félix Auger-Aliassime
+Leonard Cohen
+Ryan Reynolds
+Jim Carrey
+Justin Bieber
+Drake
+Shania Twain
+Avril Lavigne
+Keanu Reeves`},
+monde:{n:'Vedettes du monde',l:`Elvis Presley
+Michael Jackson
+Madonna
+Beyoncé
+Taylor Swift
+Lady Gaga
+Rihanna
+Adele
+Ed Sheeran
+Bruno Mars
+Elton John
+Paul McCartney
+Mick Jagger
+Freddie Mercury
+Bob Marley
+David Bowie
+Eminem
+Snoop Dogg
+Shakira
+Tom Cruise
+Brad Pitt
+Leonardo DiCaprio
+Julia Roberts
+Tom Hanks
+Will Smith
+Dwayne Johnson
+Arnold Schwarzenegger
+Sylvester Stallone
+Jackie Chan
+Meryl Streep
+Angelina Jolie
+Johnny Depp
+Marilyn Monroe
+Charlie Chaplin
+Oprah Winfrey
+Gordon Ramsay
+Lionel Messi
+Cristiano Ronaldo
+Michael Jordan
+LeBron James
+Serena Williams
+Roger Federer
+Usain Bolt
+Tiger Woods
+Muhammad Ali
+Tom Brady
+Simone Biles
+Albert Einstein
+Léonard de Vinci
+Napoléon
+Cléopâtre
+Jules César
+Christophe Colomb
+Mozart
+Beethoven
+Picasso
+Shakespeare
+Gandhi
+Nelson Mandela
+Martin Luther King
+Abraham Lincoln
+Barack Obama
+Donald Trump
+La reine Élisabeth II
+Le roi Charles
+La princesse Diana
+Le pape
+Neil Armstrong
+Steve Jobs
+Bill Gates
+Elon Musk
+Walt Disney
+Marie Curie
+Jeanne d'Arc`},
+perso:{n:'Personnages',l:`Le père Noël
+La fée des dents
+Le lapin de Pâques
+Cendrillon
+Blanche-Neige
+Le Petit Chaperon rouge
+Pinocchio
+Peter Pan
+Aladdin
+Robin des Bois
+Zorro
+Tarzan
+Sherlock Holmes
+Dracula
+Frankenstein
+King Kong
+Godzilla
+James Bond
+Indiana Jones
+Harry Potter
+Dark Vador
+Yoda
+Batman
+Superman
+Spider-Man
+Wonder Woman
+Hulk
+Mario
+Luigi
+Sonic
+Pikachu
+Shrek
+Bob l'éponge
+Homer Simpson
+Mickey Mouse
+Winnie l'ourson
+La Reine des neiges
+Olaf
+Le Roi lion
+Nemo
+Buzz l'Éclair
+Les Minions
+Astérix
+Obélix
+Tintin
+Lucky Luke
+Les Schtroumpfs
+Garfield
+Snoopy
+Scooby-Doo
+Barbie
+Hello Kitty
+Dora
+Bluey
+Peppa Pig
+Caillou
+Passe-Partout
+Le Grinch
+Rudolph le renne
+E.T.
+Terminator
+Rocky
+Jack Sparrow
+Gandalf
+Le Joker
+Stitch
+Vaiana
+Raiponce
+La Petite Sirène
+Mulan
+Bambi
+Dumbo
+Mary Poppins
+Willy Wonka
+Popeye
+Bugs Bunny
+Les Tortues Ninja
+Pac-Man
+Un pirate
+Une sorcière
+Un fantôme
+Un vampire
+Un zombie
+Un extraterrestre
+Un robot
+Un chevalier
+Une princesse
+Un ninja
+Un cowboy
+Un clown`},
+animaux:{n:'Animaux',l:`Lion
+Éléphant
+Girafe
+Singe
+Kangourou
+Pingouin
+Crocodile
+Serpent
+Grenouille
+Lapin
+Cheval
+Vache
+Cochon
+Poule
+Canard
+Mouton
+Chat
+Chien
+Souris
+Écureuil
+Raton laveur
+Mouffette
+Castor
+Orignal
+Ours polaire
+Loup
+Renard
+Hibou
+Aigle
+Perroquet
+Flamant rose
+Requin
+Dauphin
+Baleine
+Pieuvre
+Crabe
+Homard
+Tortue
+Escargot
+Papillon
+Abeille
+Maringouin
+Araignée
+Fourmi
+Coccinelle
+Chauve-souris
+Hérisson
+Paresseux
+Zèbre
+Rhinocéros
+Hippopotame
+Chameau
+Panda
+Koala
+Gorille
+Dinosaure
+Licorne
+Dragon`},
+objets:{n:'Objets',l:`Brosse à dents
+Parapluie
+Lunettes
+Téléphone
+Télécommande
+Aspirateur
+Grille-pain
+Micro-ondes
+Laveuse
+Tondeuse
+Pelle à neige
+Souffleuse
+Marteau
+Tournevis
+Échelle
+Ciseaux
+Clés
+Portefeuille
+Valise
+Sac à dos
+Montre
+Miroir
+Oreiller
+Lampe de poche
+Chandelle
+Ballon
+Bâton de hockey
+Patins
+Raquettes
+Traîneau
+Vélo
+Trottinette
+Planche à roulettes
+Canne à pêche
+Tente
+Guitare
+Piano
+Batterie
+Trompette
+Appareil photo
+Ordinateur
+Manette de jeu
+Casque d'écoute
+Sapin de Noël
+Bonhomme de neige
+Cadeau
+Bas de Noël
+Feu d'artifice
+Ascenseur
+Escalier roulant
+Avion
+Hélicoptère
+Sous-marin
+Fusée
+Tracteur
+Camion de pompier
+Autobus scolaire
+Motoneige
+Zamboni
+Montgolfière`},
+bouffe:{n:'Bouffe',l:`Poutine
+Pâté chinois
+Tourtière
+Sirop d'érable
+Tire sur la neige
+Queue de castor
+Cretons
+Fèves au lard
+Hot-dog
+Hamburger
+Pizza
+Spaghetti
+Lasagne
+Sushi
+Tacos
+Frites
+Crêpes
+Gaufres
+Grilled cheese
+Soupe aux pois
+Maïs soufflé
+Barbe à papa
+Guimauve
+Crème glacée
+Gâteau de fête
+Bûche de Noël
+Biscuit
+Beigne
+Chocolat chaud
+Café
+Limonade
+Banane
+Ananas
+Melon d'eau
+Fraise
+Bleuet
+Citron
+Avocat
+Brocoli
+Carotte
+Oignon
+Blé d'Inde
+Piment fort
+Œuf
+Fromage en grains
+Bacon
+Dinde
+Homard
+Beurre d'arachide
+Ketchup`},
+metiers:{n:'Métiers',l:`Pompier
+Policier
+Médecin
+Dentiste
+Infirmière
+Vétérinaire
+Enseignant
+Plombier
+Électricien
+Menuisier
+Mécanicien
+Coiffeur
+Cuisinier
+Boulanger
+Serveur
+Facteur
+Éboueur
+Fermier
+Pêcheur
+Bûcheron
+Pilote d'avion
+Astronaute
+Chauffeur d'autobus
+Camionneur
+Arbitre
+Joueur de hockey
+Gardien de but
+Entraîneur
+Chanteur
+Magicien
+Humoriste
+Photographe
+Peintre
+Sculpteur
+Scientifique
+Détective
+Juge
+Avocat
+Journaliste
+Météorologue
+Bibliothécaire
+Caissier
+Sauveteur
+Déneigeur
+Lutin du père Noël
+Chef d'orchestre
+DJ
+Jardinier
+Espion
+Dompteur de lions`},
+actions:{n:'Actions à mimer',l:`Pelleter la neige
+Faire du ski
+Patiner
+Glisser en traîneau
+Faire un bonhomme de neige
+Lancer une balle de neige
+Gratter le pare-brise
+Déballer un cadeau
+Décorer le sapin
+Chanter sous la douche
+Se brosser les dents
+Faire la vaisselle
+Passer l'aspirateur
+Tondre le gazon
+Faire du vélo
+Nager
+Pêcher
+Faire du camping
+Allumer un feu
+Jouer au hockey
+Jouer au golf
+Jouer aux quilles
+Faire du yoga
+Lever des poids
+Danser le disco
+Jouer de la guitare
+Prendre un égoportrait
+Conduire une auto
+Changer un pneu
+Monter un meuble
+Peinturer un mur
+Faire des crêpes
+Manger du spaghetti
+Éplucher un oignon
+Promener le chien
+Donner le bain au chat
+Bercer un bébé
+Changer une couche
+Éternuer
+Ronfler
+Avoir le hoquet
+Marcher sur la glace
+Chasser un maringouin
+Faire de la trottinette
+Voler comme un oiseau
+Marcher sur la Lune
+Faire un tour de magie
+Jongler`}};
+for(const k in WP)WP[k].l=WP[k].l.split('\n').filter(Boolean);
+const W={on:false,phase:'',deck:[],hit:[],pass:[],cur:'',t0:0,dur:60,iv:0};
+function nameRows(s){const w=s.split(' ');if(s.length<13||w.length<2)return[[s,2]];let b=1,d=1e9;
+  for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' ').length,e=Math.abs(2*a-s.length);if(e<d){d=e;b=i}}
+  return[[w.slice(0,b).join(' '),1.5],[w.slice(b).join(' '),1.5]]}
+function wdraw(){if(!W.deck.length)W.deck=shuffle(cfg.wp.flatMap(k=>WP[k]?.l||[]).filter(x=>!W.hit.includes(x)&&x!==W.cur));W.cur=W.deck.pop()||'';}
+const wleft=()=>Math.max(0,Math.ceil(W.dur-(Date.now()-W.t0)/1000));
+const wfmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+function wsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=true;W.phase='setup';
+  app.innerHTML=`<div class="top"><h2>Dos à la télé</h2><button class="ghost" data-a="home">Menu</button></div>
+  <p>Une personne tourne le dos à la télé. Les autres lui font deviner le mot affiché sans le dire : indices, mimes, bruits. Un point par mot trouvé avant la fin du temps.</p>
+  ${tvBtn()}
+  <section><h2>Deviner qui ou quoi ?</h2><div class="packs">${Object.entries(WP).map(([k,p])=>`<button data-a="wpack" data-k="${k}" aria-pressed="${cfg.wp.includes(k)}">${p.n}<small>${p.l.length} mots</small></button>`).join('')}</div></section>
+  <section><label>Durée d'une manche<select id="wd">${[60,90,120].map(n=>`<option value="${n}" ${n===cfg.wd?'selected':''}>${n} secondes</option>`).join('')}</select></label></section>
+  <section><p class="msg" id="wm" role="status"></p><button class="go" data-a="wgo">Commencer la manche</button></section>`;
+  Tv.who();paint();scrollTo(0,0)}
+function wplay(){
+  app.innerHTML=`<div class="top"><div class="score"><span class="cur" id="wt">${wfmt(wleft())}</span><span id="wn">${plur(W.hit.length,'trouvé')}</span></div><button class="ghost" data-a="wend">Arrêter</button></div>
+  <div class="rev"><b style="font-size:36px" id="ww">${esc(W.cur)}</b></div><p id="tvm" role="status"></p>
+  <button class="go" data-a="whit">Trouvé !</button><p></p><button class="ghost" style="width:100%" data-a="wskip">Passer</button>
+  <p>Garde le téléphone hors de la vue de la personne qui devine.</p>`}
+function wend(){clearInterval(W.iv);if(W.phase!=='play')return;W.phase='end';if(W.cur)W.pass.push(W.cur);W.cur='';
+  app.innerHTML=`<div class="top"><h2>Temps écoulé !</h2><button class="ghost" data-a="home">Menu</button></div>
+  <div class="rev"><span class="big">${W.hit.length}</span><b>${W.hit.length>1?'mots trouvés':'mot trouvé'}</b></div>
+  <button class="go" data-a="wgo">Nouvelle manche</button><p></p><button class="ghost" style="width:100%" data-a="whome">Changer les catégories</button>
+  ${W.hit.length?`<section><h2>Trouvés</h2><p>${W.hit.map(esc).join(' · ')}</p></section>`:''}
+  ${W.pass.length?`<section><h2>Pas trouvés</h2><p>${W.pass.map(esc).join(' · ')}</p></section>`:''}`;
+  Tv.who();scrollTo(0,0)}
+function wgo(){const m=document.getElementById('wm');
+  if(!cfg.wp.some(k=>WP[k])){if(m)m.textContent='Choisis au moins une catégorie.';return}
+  store.set('cfg',cfg);W.dur=cfg.wd;W.hit=[];W.pass=[];W.cur='';wdraw();W.t0=Date.now();W.phase='play';
+  try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
+  clearInterval(W.iv);W.iv=setInterval(()=>{const e=document.getElementById('wt');if(e)e.textContent=wfmt(wleft());if(!wleft())wend()},250);
+  wplay();Tv.who();scrollTo(0,0)}
+function wnext(found){(found?W.hit:W.pass).push(W.cur);wdraw();
+  document.getElementById('ww').textContent=W.cur;document.getElementById('wn').textContent=plur(W.hit.length,'trouvé');Tv.who()}
+
 /* ---- Écrans ---- */
 function setup(){
-  G=null;busy++;au.pause();const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 13</small></p>
+  G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 14</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
-  <section>${tvBtn()}</section>
+  <section>${tvBtn()}<button style="width:100%" data-a="whome">Autre jeu : Dos à la télé</button></section>
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.d} · ${p.l.length}</small></button>`).join('')}</div>
   <details ${cfg.mine?'open':''}><summary>Ajouter mes propres chansons</summary><p>Une par ligne : titre ; artiste ; année</p><textarea id="mine" rows="5" placeholder="Hallelujah ; Leonard Cohen ; 1984">${esc(cfg.mine)}</textarea><p id="cnt"></p></details></section>
   <section class="two"><label>Cartes pour gagner<select id="goal">${[5,7,10,12,15].map(n=>`<option ${n===cfg.goal?'selected':''}>${n}</option>`)}</select></label>
@@ -1376,6 +1920,8 @@ const A={
   start,resume,retry:newSong,next(){nextTurn()},home:setup,
   menu(){save();setup()},
   reshuffle(){G.deck=fillDeck().filter(s=>!G.teams.some(t=>t.tl.some(c=>key(c)===key(s))));if(G.deck.length)newSong();else setup()},
+  whome:wsetup,wgo,wend,whit(){wnext(true)},wskip(){wnext(false)},
+  wpack(b){const k=b.dataset.k,i=cfg.wp.indexOf(k);i<0?cfg.wp.push(k):cfg.wp.splice(i,1);b.setAttribute('aria-pressed',i<0);W.deck=[];store.set('cfg',cfg)},
   tv(){Tv.connect()},
   play(){if(Tv.on())Tv.toggle();else if(au.paused)play();else au.pause()},
   gap(b){const i=+b.dataset.i;if(G.phase==='steal')G.sgap=i;else G.gap=i;render()},
@@ -1395,7 +1941,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.d
 app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.n!=null)cfg.names[+t.dataset.n]=t.value;
   if(t.id==='mine'){cfg.mine=t.value;count()}
-  if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
+  if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
 setup();paint();
 }
 </script></body></html>
