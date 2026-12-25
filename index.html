@@ -46,7 +46,7 @@ background:radial-gradient(circle,var(--sun) 0 17%,#1a1010 17.5% 19%,transparent
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <main id="app"></main>
-<audio id="au" preload="auto" disableremoteplayback></audio>
+<audio id="au" preload="auto" disableremoteplayback loop></audio>
 <script>
 {
 /* ---- Chansons : Titre|Artiste|Année de sortie originale ---- */
@@ -1243,7 +1243,7 @@ function tvImg(rows,head,bg,ns){try{if(!ns)rows=[...rows,...scoreRows()];
   const fs=L.map(([t,k])=>{let f=u*k*.82;font(f);const w=x.measureText(t).width;return w>S-50?f*(S-50)/w:f});
   L.forEach(([t,k],i)=>{const f=Math.min(...fs.filter((_,j)=>L[j][1]===k));font(f);
     x.globalAlpha=i?1:.8;x.fillText(t,S/2,y+u*k/2);y+=u*k});
-  const d=c.toDataURL('image/jpeg',.6);return d.length<48000?d:null}catch{return null}}
+  for(const q of[.6,.45,.3,.18]){const d=c.toDataURL('image/jpeg',q);if(d.length<50000)return d}return null}catch{return null}}
 
 /* ---- Télé : Google Cast. Une session, puis un loadMedia par chanson ---- */
 const Tv={ctx:null,rp:null,rc:null,seq:0,
@@ -1256,8 +1256,8 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   pos(){return this.rp.duration?this.rp.currentTime/this.rp.duration:0},
   say(m){const e=document.getElementById('tvm');if(e)e.textContent=m},
   hush(){if(this.on()){this.seq++;try{this.ses().getMediaSession()?.pause(null,()=>{},()=>{})}catch{}}},
-  toggle(){if(this.rp.isMediaLoaded&&this.rp.playerState!=='IDLE')this.rc.playOrPause();else this.load(G.url)},
-  async load(url,ans){const n=++this.seq,C=chrome.cast.media,M=G?.mode,H=M==='hist';if(H)url=new URL('silence-120.mp3',location.href).href;
+  toggle(){if(this.rp.isMediaLoaded&&this.rp.playerState!=='IDLE'){this.want=!this.playing();this.rc.playOrPause()}else this.load(G.url)},
+  async load(url,ans){this.cur={url,ans};this.pos0=0;const n=++this.seq,C=chrome.cast.media,M=G?.mode,H=M==='hist';if(H)url=new URL('silence-120.mp3',location.href).href;
     const i=new C.MediaInfo(url,/\.mp3/.test(url)?'audio/mpeg':'audio/mp4');
     i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title=M==='quiz'?G.q:H?G.song.t:M==='blind'?'Blind test : qui chante ?':'Chanson mystère';if(M==='quiz'&&G.opts.length<5)i.metadata.subtitle=G.opts.join(' · ');const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];
     /* la télé coupe les lignes trop longues : au-delà de 5 années, on les répartit sur les deux lignes */
@@ -1266,7 +1266,7 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     if(ans){i.metadata.title=ans.t;i.metadata.subtitle=ans.s}
     const img=this.noImg?null:ans?tvImg([[ans.y,2],...wrapRows(ans.t0,24,.95),[ans.a,.75]],ans.r,ans.ok?'#1d6f5c':'#8f1d1f'):M==='quiz'?(G.qt==='mc'?tvImg(G.opts.map((o,k)=>['ABCD'[k]+'. '+o,.95]),G.q,'#5a2d82'):tvImg(wrapRows(G.q,16,1.5),'Quiz musical','#5a2d82')):H?tvImg([...wrapRows(G.song.t,20,1.15),...grid(ys).map(l=>[l,.95])],'Quelle année ?','#1c3f6e'):M==='blind'?tvImg([['Qui chante ?',1.7]],'Blind test','#5a2d82'):tvImg(grid(ys).map(l=>[l,1.25]),'Chanson mystère','#8f1d1f');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
-    const q=new C.LoadRequest(i),want=ans?ans.play:true,v=H||!C.VolumeRequest?null:G?.vol??1;q.autoplay=v==null?want:false;if(ans)q.currentTime=ans.at;
+    const q=new C.LoadRequest(i),want=ans?this.want!==false:true,v=H||!C.VolumeRequest?null:G?.vol??1;q.autoplay=v==null?want:false;if(!ans)this.want=true;if(ans)q.currentTime=this.dur&&ans.at>this.dur-2?0:ans.at;
     try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('');
       if(v!=null&&n===this.seq){const ms=this.ses().getMediaSession(); // volume d'abord, lecture ensuite
         await Promise.race([new Promise(k=>{try{ms.setVolume(new C.VolumeRequest(new chrome.cast.Volume(v,false)),k,k)}catch{k()}}),new Promise(k=>setTimeout(k,1500))]);
@@ -1284,10 +1284,26 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
       if(k)return this.say('Connexion impossible ('+c+'). Une ancienne connexion est peut-être restée ouverte : arrête la diffusion dans les notifications du téléphone, ferme cet onglet, rouvre le jeu et réessaie. Si ça persiste, coupe le VPN et éteins puis rallume la télé.');
       /* première erreur : on ferme une éventuelle session restée ouverte, puis on réessaie une fois */
       this.say('Nouvel essai…');try{this.ctx.endCurrentSession(true)}catch{}await new Promise(r=>setTimeout(r,1200))}},
+  /* Jeux de devinettes : le mot en image, une piste silencieuse sert de minuterie à l'écran */
+  who(fl){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end',m=W.mode,D=WM[m],it=W.cur,all=m==='emoji'||m==='hum',k=W.hit.length;
+    const i=new C.MediaInfo(new URL('silence-'+(p?W.dur:60)+'.mp3',location.href).href,'audio/mpeg');
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();
+    i.metadata.title=p?(fl?fl.t:all?D.n:it.w):e?'Temps écoulé !':D.n;
+    i.metadata.subtitle=p?(fl?'Point pour '+fl.by:m==='interdit'?'Interdits : '+it.no.join(', '):m==='emoji'?'Qui trouve en premier ?':m==='hum'?'Quelle chanson est fredonnée ?':'Fais deviner sans dire le mot'):e?k+(k>1?' réponses trouvées':' réponse trouvée'):all?'Tout le monde joue':'Qui devine ? Tourne le dos à la télé';
+    const img=this.noImg?null:!p?(e?tvImg(wscore().slice(0,6).map(x=>[x[0]+' : '+x[1],1]),'Pointage','#1d6f5c',1):all?tvImg(wrapRows(D.n,14,1.5),'On joue à','#8f1d1f',1):tvImg(wrapRows(pname(W.who)+' devine',14,1.4),D.n,'#8f1d1f',1))
+      :fl?tvImg([...wrapRows(fl.t,18,1.4),...(fl.s?[[fl.s,.8]]:[])],'Point pour '+fl.by,'#1d6f5c'):m==='interdit'?tvImg([...nameRows(it.w).map(x=>[x[0],x[1]*.8]),...it.no.map(x=>['× '+x,.62])],'Le mot interdit','#5a2d82')
+      :m==='emoji'?tvImg([[it.w,2.4]],'Émojis mystères','#1c3f6e'):m==='hum'?tvImg([['Quelle chanson ?',1.5]],'Fredonne-la','#b3541e'):tvImg(nameRows(it.w),'Fais deviner','#1c3f6e');
+    if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
+    const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(W.dur-2,Math.max(0,(Date.now()-W.t0)/1000)):0;
+    Promise.resolve(this.ses().loadMedia(q)).then(x=>{if(x)throw x}).catch(x=>{if(img&&!this.noImg){this.noImg=true;this.who()}else if(n===this.seq)this.say('La télé a refusé l’affichage ('+(x?.code||x)+').')})},
   init(){const F=cast.framework;this.ctx=F.CastContext.getInstance();
     this.ctx.setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
     this.rp=new F.RemotePlayer();this.rc=new F.RemotePlayerController(this.rp);
-    this.rc.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,()=>paint());
+    this.rc.addEventListener(F.RemotePlayerEventType.ANY_CHANGE,()=>{const p=this.rp;
+      /* l'extrait est fini : la télé retournerait à son écran d'accueil et l'image disparaîtrait. On le relance. */
+      if(p.isMediaLoaded&&p.duration){this.dur=p.duration;if(p.playerState==='PLAYING')this.pos0=p.currentTime}
+      else if(!p.isMediaLoaded&&this.cur&&this.dur&&this.pos0>this.dur-3&&this.on()&&G&&(G.phase==='listen'||G.phase==='reveal')){const c=this.cur;this.load(c.url,c.ans&&{...c.ans,at:0})}
+      paint()});
     this.rc.addEventListener(F.RemotePlayerEventType.IS_CONNECTED_CHANGED,()=>{
       if(this.on()){au.pause();if(G&&(G.phase==='listen'||G.phase==='steal'))this.load(G.url);else if(W.on)this.who()}paint()})}
 };
@@ -2277,7 +2293,7 @@ function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=f
 /* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
   G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 20</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 21</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
