@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PifScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/PifScene.brs" />
+    <children>
+        <Rectangle id="bg" width="1280" height="720" color="0x221A16FF" />
+        <Rectangle id="glow" width="1280" height="240" translation="[0,480]" color="0x00000030" />
+        <LayoutGroup id="rows" translation="[640,350]" horizAlignment="center" vertAlignment="center" layoutDirection="vert" itemSpacings="[2]" />
+        <Label id="info" width="1240" height="36" translation="[20,676]" horizAlign="center" color="0xFFF6E3B0" />
+        <Audio id="au" />
+        <Timer id="tick" repeat="true" duration="0.4" />
+        <ServerTask id="srv" />
+        <Animation id="fade" duration="0.45" easeFunction="linear">
+            <FloatFieldInterpolator key="[0.0,1.0]" keyValue="[0.0,1.0]" fieldToInterp="rows.opacity" />
+        </Animation>
+    </children>
+</component>

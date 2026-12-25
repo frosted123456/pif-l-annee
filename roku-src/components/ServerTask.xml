@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ServerTask" extends="Task">
+    <interface>
+        <field id="cmd" type="string" alwaysNotify="true" />
+        <field id="st" type="string" value="{}" />
+        <field id="port" type="integer" value="8787" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/ServerTask.brs" />
+</component>
