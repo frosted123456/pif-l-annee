@@ -1265,13 +1265,13 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     this.say('');try{const e=await this.ctx.requestSession();if(e)throw e}
     catch(e){const c=e?.code||e;if(c!=='cancel')this.say(c==='receiver_unavailable'?'Aucune télé trouvée. Vérifie le Wi-Fi et la permission « Appareils à proximité » de Chrome.':'Connexion impossible ('+c+'). Utilise Google Chrome, coupe le VPN et vérifie que la télé est sur le même Wi-Fi.')}},
   /* Dos à la télé : le mot en image, une piste silencieuse sert de minuterie à l'écran */
-  who(){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end',m=W.mode,D=WM[m],it=W.cur,all=m==='emoji'||m==='hum',k=W.hit.length;
+  who(fl){if(!this.on()||!W.on)return;const n=++this.seq,C=chrome.cast.media,p=W.phase==='play',e=W.phase==='end',m=W.mode,D=WM[m],it=W.cur,all=m==='emoji'||m==='hum',k=W.hit.length;
     const i=new C.MediaInfo(new URL('silence-'+(p?W.dur:60)+'.mp3',location.href).href,'audio/mpeg');
     i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();
-    i.metadata.title=p?(all?D.n:it.w):e?'Temps écoulé !':D.n;
-    i.metadata.subtitle=p?(m==='interdit'?'Interdits : '+it.no.join(', '):m==='emoji'?'Qui trouve en premier ?':m==='hum'?'Quelle chanson est fredonnée ?':'Fais deviner sans dire le mot'):e?k+(k>1?' réponses trouvées':' réponse trouvée'):all?'Tout le monde joue':'Qui devine ? Tourne le dos à la télé';
-    const img=this.noImg?null:!p?(e?tvImg([[String(k),2.6],[k>1?'réponses trouvées':'réponse trouvée',.9]],'Temps écoulé !','#1d6f5c'):tvImg(wrapRows(D.n,14,1.5),all?'On joue à':'Qui devine ?','#8f1d1f'))
-      :m==='interdit'?tvImg([...nameRows(it.w).map(x=>[x[0],x[1]*.8]),...it.no.map(x=>['× '+x,.62])],'Le mot interdit','#5a2d82')
+    i.metadata.title=p?(fl?fl.t:all?D.n:it.w):e?'Temps écoulé !':D.n;
+    i.metadata.subtitle=p?(fl?'Point pour '+fl.by:m==='interdit'?'Interdits : '+it.no.join(', '):m==='emoji'?'Qui trouve en premier ?':m==='hum'?'Quelle chanson est fredonnée ?':'Fais deviner sans dire le mot'):e?k+(k>1?' réponses trouvées':' réponse trouvée'):all?'Tout le monde joue':'Qui devine ? Tourne le dos à la télé';
+    const img=this.noImg?null:!p?(e?tvImg(wscore().slice(0,6).map(x=>[x[0]+' : '+x[1],1]),'Pointage','#1d6f5c'):all?tvImg(wrapRows(D.n,14,1.5),'On joue à','#8f1d1f'):tvImg(wrapRows(pname(W.who)+' devine',14,1.4),D.n,'#8f1d1f'))
+      :fl?tvImg([...wrapRows(fl.t,18,1.4),...(fl.s?[[fl.s,.8]]:[])],'Point pour '+fl.by,'#1d6f5c'):m==='interdit'?tvImg([...nameRows(it.w).map(x=>[x[0],x[1]*.8]),...it.no.map(x=>['× '+x,.62])],'Le mot interdit','#5a2d82')
       :m==='emoji'?tvImg([[it.w,2.4]],'Émojis mystères','#1c3f6e'):m==='hum'?tvImg([['Quelle chanson ?',1.5]],'Fredonne-la','#b3541e'):tvImg(nameRows(it.w),'Fais deviner','#1c3f6e');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
     const q=new C.LoadRequest(i);q.autoplay=p;q.currentTime=p?Math.min(W.dur-2,Math.max(0,(Date.now()-W.t0)/1000)):0;
@@ -2174,7 +2174,11 @@ But en or de Sidney Crosby|2010
 L'Impact de Montréal entre en MLS|2012
 Championnat des Raptors de Toronto|2019`}};
 for(const k in HP)HP[k].l=HP[k].l.split('\n').map(l=>{const p=l.split('|');return{t:p[0],a:HP[k].n,y:+p[1]}});
-const W={on:false,mode:'dos',phase:'',deck:[],hit:[],pass:[],cur:null,t0:0,dur:60,iv:0};
+const W={on:false,mode:'dos',phase:'',deck:[],hit:[],pass:[],cur:null,t0:0,dur:60,iv:0,pts:{},who:0,fl:0};
+let SCR=()=>{};
+const wall=()=>W.mode==='emoji'||W.mode==='hum',pname=i=>(cfg.pl[i]||'').trim()||'Joueur '+(i+1);
+const wscore=()=>cfg.pl.map((_,i)=>[pname(i),W.pts[pname(i)]||0]).sort((a,b)=>b[1]-a[1]);
+const plUI=()=>`<section><h2>Qui joue ?</h2>${cfg.pl.map((n,i)=>`<div class="team"><input id="p${i}" data-p="${i}" maxlength="18" aria-label="Nom du joueur ${i+1}" value="${esc(n)}">${cfg.pl.length>2?`<button class="ghost" data-a="pdel" data-i="${i}" aria-label="Retirer ${esc(n)}">Retirer</button>`:''}</div>`).join('')}${cfg.pl.length<8?`<p><button class="ghost" data-a="padd">Ajouter un joueur</button></p>`:''}</section>`;
 const WM={
  dos:{n:'Dos à la télé',d:'Une personne tourne le dos à la télé. Les autres lui font deviner le mot affiché sans le dire : indices, mimes, bruits.',cats:()=>WP,sel:'wp',h:'Deviner qui ou quoi ?',u:'mots',tip:'Garde le téléphone hors de la vue de la personne qui devine.'},
  interdit:{n:'Le mot interdit',d:'Une personne tourne le dos à la télé. Les autres lui font deviner le mot du haut, sans jamais dire les mots interdits affichés dessous.',tip:'Un mot interdit échappé ? Touche « Passer ».'},
@@ -2193,34 +2197,39 @@ function wrapRows(s,max,k){const o=[];let l='';for(const w of String(s).split(' 
 function wdraw(){if(!W.deck.length){const used=new Set([...W.hit,...W.pass].map(wlab));W.deck=shuffle(wpool().filter(x=>!used.has(wlab(x))));if(!W.deck.length)W.deck=shuffle(wpool())}W.cur=W.deck.pop()||null}
 const wleft=()=>Math.max(0,Math.ceil(W.dur-(Date.now()-W.t0)/1000));
 const wfmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-function wsetup(b){const m=b?.dataset?.m;if(m&&WM[m]){if(m!==W.mode)W.deck=[];W.mode=m}
+function wsetup(b){const m=b?.dataset?.m;if(m&&WM[m]){if(m!==W.mode)W.deck=[];W.mode=m;W.pts={};W.who=0}
+  SCR=()=>wsetup();clearTimeout(W.fl);if(W.who>=cfg.pl.length)W.who=0;
   G=null;busy++;au.pause();clearInterval(W.iv);W.on=true;W.phase='setup';const D=WM[W.mode],C=D.cats?.();
   app.innerHTML=`<div class="top"><h2>${D.n}</h2><button class="ghost" data-a="home">Menu</button></div>
   <p>${D.d} Un point par réponse trouvée avant la fin du temps.</p>
   ${tvBtn()}
+  ${plUI()}${wall()?'':`<section><h2>Qui devine en premier ?</h2><div class="packs">${cfg.pl.map((n,i)=>`<button data-a="wwho" data-i="${i}" aria-pressed="${i===W.who}">${esc(pname(i))}</button>`).join('')}</div></section>`}
   ${C?`<section><h2>${D.h}</h2><div class="packs">${Object.entries(C).map(([k,p])=>`<button data-a="wpack" data-k="${k}" aria-pressed="${cfg[D.sel].includes(k)}">${p.n}<small>${p.l.length} ${D.u}</small></button>`).join('')}</div></section>`:''}
   <section><label>Durée d'une manche<select id="wd">${[60,90,120].map(n=>`<option value="${n}" ${n===cfg.wd?'selected':''}>${n} secondes</option>`).join('')}</select></label></section>
   <section><p class="msg" id="wm" role="status"></p><button class="go" data-a="wgo">Commencer la manche</button></section>`;
   Tv.who();paint();scrollTo(0,0)}
 function wplay(){const it=W.cur,m=W.mode,sm='<small style="display:block;margin-top:10px;font-size:17px">';
-  app.innerHTML=`<div class="top"><div class="score"><span class="cur" id="wt">${wfmt(wleft())}</span><span id="wn">${plur(W.hit.length,'trouvé')}</span></div><button class="ghost" data-a="wend">Arrêter</button></div>
+  app.innerHTML=`<div class="top"><div class="score"><span class="cur" id="wt">${wfmt(wleft())}</span><span id="wn">${plur(W.hit.length,'trouvé')}</span>${wall()?'':`<span>${esc(pname(W.who))} devine</span>`}</div><button class="ghost" data-a="wend">Arrêter</button></div>
   <div class="rev"><b style="font-size:${m==='emoji'?54:34}px" id="ww">${esc(it.w)}</b>${it.no?sm+'Interdits : '+it.no.map(esc).join(' · ')+'</small>':it.ans?sm+'Réponse : '+esc(it.ans)+'</small>':it.sub?sm+esc(it.sub)+'</small>':''}</div><p id="tvm" role="status"></p>
-  <button class="go" data-a="whit">Trouvé !</button><p></p><button class="ghost" style="width:100%" data-a="wskip">Passer</button>
+  ${wall()?`<h2 style="font-size:20px;margin:6px 0">Qui a trouvé ?</h2><div class="packs">${cfg.pl.map((n,i)=>`<button data-a="whit" data-i="${i}" aria-pressed="true">${esc(pname(i))}<small>${plur(W.pts[pname(i)]||0,'point')}</small></button>`).join('')}</div>`:`<button class="go" data-a="whit">Trouvé !</button>`}<p></p><button class="ghost" style="width:100%" data-a="wskip">Passer</button>
   <p>${WM[m].tip}</p>`}
-function wend(){clearInterval(W.iv);if(W.phase!=='play')return;W.phase='end';if(W.cur)W.pass.push(W.cur);W.cur=null;const n=W.hit.length;
+function wend(){clearInterval(W.iv);clearTimeout(W.fl);if(W.phase!=='play')return;W.phase='end';if(W.cur)W.pass.push(W.cur);W.cur=null;const n=W.hit.length;
   app.innerHTML=`<div class="top"><h2>Temps écoulé !</h2><button class="ghost" data-a="home">Menu</button></div>
-  <div class="rev"><span class="big">${n}</span><b>${n>1?'réponses trouvées':'réponse trouvée'}</b></div>
-  <button class="go" data-a="wgo">Nouvelle manche</button><p></p><button class="ghost" style="width:100%" data-a="whome">Réglages du jeu</button>
-  ${n?`<section><h2>Trouvés</h2><p>${W.hit.map(x=>esc(wlab(x))).join(' · ')}</p></section>`:''}
+  <div class="rev"><span class="big">${n}</span><b>${n>1?'réponses trouvées':'réponse trouvée'}${wall()?'':' par '+esc(pname(W.who))}</b></div>
+  <button class="go" data-a="wgo" ${wall()?'':'data-n="1"'}>${wall()?'Nouvelle manche':'Manche suivante : '+esc(pname((W.who+1)%cfg.pl.length))+' devine'}</button><p></p><button class="ghost" style="width:100%" data-a="whome">Réglages du jeu</button>
+  <section><h2>Pointage</h2>${wscore().map(x=>`<div class="card" style="margin-bottom:8px;--c:var(--red)"><span class="big">${x[1]}</span><span><b>${esc(x[0])}</b></span></div>`).join('')}</section>
+  ${n?`<section><h2>Trouvés</h2><p>${W.hit.map(x=>esc(wlab(x)+(wall()&&x.by?' ('+x.by+')':''))).join(' · ')}</p></section>`:''}
   ${W.pass.length?`<section><h2>Pas trouvés</h2><p>${W.pass.map(x=>esc(wlab(x))).join(' · ')}</p></section>`:''}`;
   Tv.who();scrollTo(0,0)}
-function wgo(){const m=document.getElementById('wm');
+function wgo(b){const m=document.getElementById('wm');if(b?.dataset?.n)W.who=(W.who+1)%cfg.pl.length;
   if(!wpool().length){if(m)m.textContent='Choisis au moins une catégorie.';return}
   store.set('cfg',cfg);W.dur=cfg.wd;W.hit=[];W.pass=[];W.cur=null;wdraw();W.t0=Date.now();W.phase='play';
   try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
   clearInterval(W.iv);W.iv=setInterval(()=>{const e=document.getElementById('wt');if(e)e.textContent=wfmt(wleft());if(!wleft())wend()},250);
   wplay();Tv.who();scrollTo(0,0)}
-function wnext(found){(found?W.hit:W.pass).push(W.cur);wdraw();wplay();Tv.who()}
+function wnext(found,i){clearTimeout(W.fl);const it=W.cur;let nm='';if(found){nm=pname(i);it.by=nm;W.pts[nm]=(W.pts[nm]||0)+1}
+  (found?W.hit:W.pass).push(it);wdraw();wplay();
+  if(found&&wall()&&Tv.on()){Tv.who({t:it.ans||it.w,s:it.sub,by:nm});W.fl=setTimeout(()=>{if(W.phase==='play')Tv.who()},2600)}else Tv.who()}
 
 /* ---- Réglages : Pif l'histoire et Blind test ---- */
 const sel=(id,opts,v,u)=>`<select id="${id}">${opts.map(n=>`<option value="${n}" ${n===v?'selected':''}>${n}${u||''}</option>`).join('')}</select>`;
@@ -2231,12 +2240,11 @@ function hsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
   <section><h2>Quels sujets ?</h2><div class="packs">${Object.entries(HP).map(([k,p])=>`<button data-a="hpack" data-k="${k}" aria-pressed="${cfg.hp.includes(k)}">${p.n}<small>${p.l.length} cartes</small></button>`).join('')}</div></section>
   <section><label>Cartes pour gagner${sel('hg',[5,7,10,12,15],cfg.hg)}</label></section>
   <section><p class="msg" id="sm" role="status"></p><button class="go" data-a="hstart">Commencer une partie</button></section>`;paint();scrollTo(0,0)}
-function bsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
+function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
   app.innerHTML=`<div class="top"><h2>Blind test express</h2><button class="ghost" data-a="home">Menu</button></div>
   <p>Un extrait joue. Le premier qui nomme la chanson ou l'artiste marque un point : touche son nom.</p>
   ${tvBtn()}
-  <section><h2>Qui joue ?</h2>${cfg.pl.map((n,i)=>`<div class="team"><input id="p${i}" data-p="${i}" maxlength="18" aria-label="Nom du joueur ${i+1}" value="${esc(n)}">${cfg.pl.length>2?`<button class="ghost" data-a="pdel" data-i="${i}" aria-label="Retirer ${esc(n)}">Retirer</button>`:''}</div>`).join('')}
-  ${cfg.pl.length<8?`<p><button class="ghost" data-a="padd">Ajouter un joueur</button></p>`:''}</section>
+  ${plUI()}
   <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.l.length} chansons</small></button>`).join('')}</div></section>
   <section><label>Points pour gagner${sel('bg',[5,10,15,20],cfg.bg)}</label></section>
   <section><p class="msg" id="sm" role="status"></p><button class="go" data-a="bstart">Commencer une partie</button></section>`;paint();scrollTo(0,0)}
@@ -2244,7 +2252,7 @@ function bsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
 /* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
   G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 15</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 16</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
@@ -2315,11 +2323,11 @@ const A={
   start,resume,retry:newSong,next(){nextTurn()},home:setup,
   menu(){save();setup()},
   reshuffle(){G.deck=fillDeck().filter(s=>!G.teams.some(t=>t.tl.some(c=>key(c)===key(s))));if(G.deck.length)newSong();else setup()},
-  whome:wsetup,wgo,wend,whit(){wnext(true)},wskip(){wnext(false)},
+  whome:wsetup,wgo,wend,whit(b){wnext(true,wall()?+b.dataset.i:W.who)},wwho(b){W.who=+b.dataset.i;wsetup()},wskip(){wnext(false)},
   wpack(b){const a=cfg[WM[W.mode].sel],k=b.dataset.k,i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);b.setAttribute('aria-pressed',i<0);W.deck=[];store.set('cfg',cfg)},
   hhome:hsetup,bhome:bsetup,hstart(){start('hist')},bstart(){start('blind')},
   hpack(b){const k=b.dataset.k,i=cfg.hp.indexOf(k);i<0?cfg.hp.push(k):cfg.hp.splice(i,1);b.setAttribute('aria-pressed',i<0);store.set('cfg',cfg)},
-  padd(){cfg.pl.push('Joueur '+(cfg.pl.length+1));bsetup()},pdel(b){cfg.pl.splice(+b.dataset.i,1);bsetup()},
+  padd(){cfg.pl.push('Joueur '+(cfg.pl.length+1));store.set('cfg',cfg);SCR()},pdel(b){cfg.pl.splice(+b.dataset.i,1);store.set('cfg',cfg);SCR()},
   bpt(b){const i=+b.dataset.i,s=G.song,ok=i>=0;G.who=ok?i:null;if(ok&&++G.pl[i].pts>=G.goal)G.win=i;G.phase='reveal';
     if(Tv.on())Tv.load(G.url,{t:s.y+' · '+s.t,s:s.a+(ok?' · Point pour '+G.pl[i].n:''),at:Tv.rp.currentTime||0,play:Tv.playing(),y:String(s.y),t0:s.t,a:s.a,r:ok?'Point pour '+G.pl[i].n:'Personne n’a trouvé',ok});
     render();save();scrollTo(0,0)},
