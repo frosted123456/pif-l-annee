@@ -1199,6 +1199,16 @@ async function find(s){
   if(net>1)throw new Error('réseau');
   return null}
 
+/* ---- Volume égal d'une chanson à l'autre ----
+   On mesure la force de l'extrait (moitié la plus forte des blocs de 0,4 s) et on baisse les plus forts vers -19 dB.
+   On ne peut que baisser : la télé n'amplifie pas. */
+async function loud(url){try{
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000),b=await(await fetch(url,{signal:ctl.signal})).arrayBuffer();clearTimeout(t);
+  const a=await new OfflineAudioContext(1,1,44100).decodeAudioData(b),W=Math.floor(a.sampleRate*.4),bl=[];
+  for(let i=0;i+W<=a.length;i+=W){let e=0;for(let c=0;c<a.numberOfChannels;c++){const d=a.getChannelData(c);for(let j=i;j<i+W;j+=4)e+=d[j]*d[j]}bl.push(e/(a.numberOfChannels*W/4))}
+  bl.sort((x,y)=>y-x);const top=bl.slice(0,Math.ceil(bl.length/2)),db=10*Math.log10(top.reduce((x,y)=>x+y,0)/top.length||1e-9);
+  return Math.max(.2,Math.min(1,10**((-19-db)/20)))}catch{return .4}}
+
 /* ---- Paquet ---- */
 function buildPool(){
   if(MODE==='hist')return cfg.hp.flatMap(k=>HP[k]?.l||[]);
@@ -1216,7 +1226,7 @@ async function getSong(){
   let fails=0;
   while(G.deck.length){
     const s=draw();
-    try{if(store.get('bad',[]).includes(key(s)))continue;const f=await find(s);if(f)return{s,...f,at:Date.now()}}
+    try{if(store.get('bad',[]).includes(key(s)))continue;const f=await find(s);if(f){f.vol=await loud(f.url);return{s,...f,at:Date.now()}}}
     catch(e){G.deck.push(s);if(++fails>1)throw e}
   }
   return null}
@@ -1254,8 +1264,11 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
     if(ans){i.metadata.title=ans.t;i.metadata.subtitle=ans.s}
     const img=this.noImg?null:ans?tvImg([[ans.y,2],...wrapRows(ans.t0,24,.95),[ans.a,.75]],ans.r,ans.ok?'#1d6f5c':'#8f1d1f'):H?tvImg([...wrapRows(G.song.t,20,1.15),...grid(ys).map(l=>[l,.95])],'Quelle année ?','#1c3f6e'):M==='blind'?tvImg([['Qui chante ?',1.7]],'Blind test','#5a2d82'):tvImg(grid(ys).map(l=>[l,1.25]),'Chanson mystère','#8f1d1f');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
-    const q=new C.LoadRequest(i);q.autoplay=ans?ans.play:true;if(ans)q.currentTime=ans.at;
-    try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('')}
+    const q=new C.LoadRequest(i),want=ans?ans.play:true,v=H||!C.VolumeRequest?null:G?.vol??1;q.autoplay=v==null?want:false;if(ans)q.currentTime=ans.at;
+    try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('');
+      if(v!=null&&n===this.seq){const ms=this.ses().getMediaSession(); // volume d'abord, lecture ensuite
+        await Promise.race([new Promise(k=>{try{ms.setVolume(new C.VolumeRequest(new chrome.cast.Volume(v,false)),k,k)}catch{k()}}),new Promise(k=>setTimeout(k,1500))]);
+        if(want&&n===this.seq)try{ms.play(null,()=>{},()=>{})}catch{}}}
     catch(e){if(img){this.noImg=true;return this.load(url,ans)}
       if(n===this.seq)this.say('La télé a refusé cet extrait ('+(e?.code||e)+'). Touche le disque pour réessayer.')}
     paint()},
@@ -1305,7 +1318,7 @@ async function newSong(){
     if(r&&r.url&&Date.now()-r.at>6e5){const f=await find(r.s);r=f?{...r,...f}:await getSong()}
     if(id!==busy)return;
     if(!r){G.phase='out';return render()}
-    G.song=r.s;G.src=r.src;G.phase='listen';G.url=r.url;if(!Tv.on()&&r.url)au.src=r.url;render();save();play();
+    G.song=r.s;G.src=r.src;G.phase='listen';G.url=r.url;G.vol=r.vol??1;au.volume=G.vol;if(!Tv.on()&&r.url)au.src=r.url;render();save();play();
     next=getSong();next.catch(()=>{next=null});
   }catch{if(id===busy){next=null;G.phase='err';render()}}}
 function play(){if(Tv.on())Tv.load(G.url);else if(G?.url){if(!au.getAttribute('src')&&G?.url)au.src=G.url;au.play().catch(()=>paint())}}
@@ -2252,7 +2265,7 @@ function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=f
 /* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
   G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 16</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 17</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
