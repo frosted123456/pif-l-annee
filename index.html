@@ -1165,7 +1165,7 @@ const key=s=>s.t+'|'+s.a;
 const COL=['#7a4a12','#1d6f5c','#b3541e','#8d2f8f','#1c62a8','#c22f56','#3d7a1f','#5a45c0'];
 const color=y=>COL[Math.max(0,Math.floor((y-1950)/10))%COL.length];
 
-let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60,ep:['films','expr'],hp:['qc','monde','techno','ecran','sports'],hg:10,pl:['Joueur 1','Joueur 2'],bg:10},store.get('cfg',{}));
+let cfg=Object.assign({names:['Équipe 1','Équipe 2'],packs:['qc','int','film','noel'],goal:10,min:1900,mine:'',wp:['ici','monde','perso','animaux','objets'],wd:60,ep:['films','expr'],hp:['qc','monde','techno','ecran','sports'],hg:10,pl:['Joueur 1','Joueur 2'],bg:10,qt:'dec',qn:10},store.get('cfg',{}));
 let G=null,next=null,busy=0,lastErr='',MODE='pif';
 const SK=()=>MODE==='hist'?'seenH':'seen';
 
@@ -1234,7 +1234,7 @@ async function getSong(){
 /* Image envoyée à la télé : toutes les années (ou la réponse), dessinée sur le téléphone.
    Le contenu reste dans la bande centrale pour survivre à un recadrage 16:9. */
 function grid(ys){const n=ys.length,per=n<=4?n:n<=9?3:n<=12?4:5,o=[];for(let i=0;i<n;i+=per)o.push(ys.slice(i,i+per).join('   '));return o}
-function scoreRows(){const t=G?(G.mode==='blind'?G.pl.map(p=>p.n+' : '+p.pts).join('  ·  '):plur(G.teams[0].tl.length,'carte')+' sur '+G.goal+' · '+plur(G.miss||0,'erreur')):wall()?wscore().map(x=>x[0]+' : '+x[1]).join('  ·  '):pname(W.who)+' : '+plur(W.hit.length,'trouvé');return wrapRows(t,34,.55)}
+function scoreRows(){const t=G?(G.mode==='quiz'?'Pointage : '+G.ok+' sur '+G.n:G.mode==='blind'?G.pl.map(p=>p.n+' : '+p.pts).join('  ·  '):plur(G.teams[0].tl.length,'carte')+' sur '+G.goal+' · '+plur(G.miss||0,'erreur')):wall()?wscore().map(x=>x[0]+' : '+x[1]).join('  ·  '):pname(W.who)+' : '+plur(W.hit.length,'trouvé');return wrapRows(t,34,.55)}
 function tvImg(rows,head,bg,ns){try{if(!ns)rows=[...rows,...scoreRows()];
   const S=640,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
   x.fillStyle=bg;x.fillRect(0,0,S,S);x.fillStyle='#fff6e3';x.textAlign='center';x.textBaseline='middle';
@@ -1250,7 +1250,8 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   ses(){return this.ctx?.getCurrentSession()||null},
   on(){return !!this.rp?.isConnected&&!!this.ses()},
   name(){return this.ses()?.getCastDevice()?.friendlyName||'télé'},
-  label(){return this.on()?'Télé connectée : '+this.name():'Connecter la télé'},
+  label(){return this.on()?'Télé connectée : '+this.name()+' · Déconnecter':'Connecter la télé'},
+  stop(){try{this.ctx.endCurrentSession(true)}catch{}this.say('');setTimeout(paint,300)},
   playing(){return this.rp.playerState==='PLAYING'||this.rp.playerState==='BUFFERING'},
   pos(){return this.rp.duration?this.rp.currentTime/this.rp.duration:0},
   say(m){const e=document.getElementById('tvm');if(e)e.textContent=m},
@@ -1258,12 +1259,12 @@ const Tv={ctx:null,rp:null,rc:null,seq:0,
   toggle(){if(this.rp.isMediaLoaded&&this.rp.playerState!=='IDLE')this.rc.playOrPause();else this.load(G.url)},
   async load(url,ans){const n=++this.seq,C=chrome.cast.media,M=G?.mode,H=M==='hist';if(H)url=new URL('silence-120.mp3',location.href).href;
     const i=new C.MediaInfo(url,/\.mp3/.test(url)?'audio/mpeg':'audio/mp4');
-    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title=H?G.song.t:M==='blind'?'Blind test : qui chante ?':'Chanson mystère';const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];
+    i.streamType=C.StreamType.BUFFERED;i.metadata=new C.GenericMediaMetadata();i.metadata.title=M==='quiz'?G.q:H?G.song.t:M==='blind'?'Blind test : qui chante ?':'Chanson mystère';if(M==='quiz'&&G.opts.length<5)i.metadata.subtitle=G.opts.join(' · ');const ys=G?.teams?.[0]?.tl.map(c=>c.y)||[];
     /* la télé coupe les lignes trop longues : au-delà de 5 années, on les répartit sur les deux lignes */
     if(ys.length>5&&!H){const k=Math.ceil(ys.length/2);i.metadata.title=ys.slice(0,k).join(' ');i.metadata.subtitle=ys.slice(k).join(' ')}
     else if(ys.length)i.metadata.subtitle=ys.join(' · ');
     if(ans){i.metadata.title=ans.t;i.metadata.subtitle=ans.s}
-    const img=this.noImg?null:ans?tvImg([[ans.y,2],...wrapRows(ans.t0,24,.95),[ans.a,.75]],ans.r,ans.ok?'#1d6f5c':'#8f1d1f'):H?tvImg([...wrapRows(G.song.t,20,1.15),...grid(ys).map(l=>[l,.95])],'Quelle année ?','#1c3f6e'):M==='blind'?tvImg([['Qui chante ?',1.7]],'Blind test','#5a2d82'):tvImg(grid(ys).map(l=>[l,1.25]),'Chanson mystère','#8f1d1f');
+    const img=this.noImg?null:ans?tvImg([[ans.y,2],...wrapRows(ans.t0,24,.95),[ans.a,.75]],ans.r,ans.ok?'#1d6f5c':'#8f1d1f'):M==='quiz'?(G.qt==='mc'?tvImg(G.opts.map((o,k)=>['ABCD'[k]+'. '+o,.95]),G.q,'#5a2d82'):tvImg(wrapRows(G.q,16,1.5),'Quiz musical','#5a2d82')):H?tvImg([...wrapRows(G.song.t,20,1.15),...grid(ys).map(l=>[l,.95])],'Quelle année ?','#1c3f6e'):M==='blind'?tvImg([['Qui chante ?',1.7]],'Blind test','#5a2d82'):tvImg(grid(ys).map(l=>[l,1.25]),'Chanson mystère','#8f1d1f');
     if(img&&chrome.cast.Image)i.metadata.images=[new chrome.cast.Image(img)];
     const q=new C.LoadRequest(i),want=ans?ans.play:true,v=H||!C.VolumeRequest?null:G?.vol??1;q.autoplay=v==null?want:false;if(ans)q.currentTime=ans.at;
     try{const e=await this.ses().loadMedia(q);if(e)throw e;if(n===this.seq)this.say('');
@@ -1302,12 +1303,12 @@ if(window.isSecureContext){const c=document.createElement('script');c.src='https
 
 /* ---- Partie ---- */
 function start(mode){
-  MODE=mode==='hist'||mode==='blind'?mode:'pif';
+  MODE=mode==='hist'||mode==='blind'||mode==='quiz'?mode:'pif';
   const pool=buildPool(),m=document.getElementById('sm');
   if(pool.length<16){const t="Pas assez de cartes ("+pool.length+"). Ajoute une catégorie"+(MODE==='pif'?" ou recule l'année de départ.":".");if(MODE==='pif'){lastErr=t;return setup()}if(m)m.textContent=t;return}
   store.set('cfg',cfg);lastErr='';
-  G={mode:MODE,teams:[{n:'Tout le monde',tok:0,tl:[]}],cur:0,deck:fillDeck(),goal:MODE==='hist'?cfg.hg:MODE==='blind'?cfg.bg:cfg.goal,turn:1,miss:0};
-  if(MODE==='blind')G.pl=cfg.pl.map((n,i)=>({n:n.trim()||'Joueur '+(i+1),pts:0}));else G.teams[0].tl.push(draw());
+  G={mode:MODE,teams:[{n:'Tout le monde',tok:0,tl:[]}],cur:0,deck:fillDeck(),goal:MODE==='hist'?cfg.hg:MODE==='blind'?cfg.bg:MODE==='quiz'?cfg.qn:cfg.goal,turn:1,miss:0};
+  if(MODE==='blind')G.pl=cfg.pl.map((n,i)=>({n:n.trim()||'Joueur '+(i+1),pts:0}));else if(MODE==='quiz'){G.qt=cfg.qt;G.n=0;G.ok=0}else G.teams[0].tl.push(draw());
   next=null;try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
   au.play().catch(()=>{});
   newSong()}
@@ -1319,7 +1320,7 @@ async function newSong(){
     if(r&&r.url&&Date.now()-r.at>6e5){const f=await find(r.s);r=f?{...r,...f}:await getSong()}
     if(id!==busy)return;
     if(!r){G.phase='out';return render()}
-    G.song=r.s;G.src=r.src;G.phase='listen';G.url=r.url;G.vol=r.vol??1;au.volume=G.vol;if(!Tv.on()&&r.url)au.src=r.url;render();save();play();
+    G.song=r.s;G.src=r.src;G.phase='listen';if(G.mode==='quiz')mkq();G.url=r.url;G.vol=r.vol??1;au.volume=G.vol;if(!Tv.on()&&r.url)au.src=r.url;render();save();play();
     next=getSong();next.catch(()=>{next=null});
   }catch{if(id===busy){next=null;G.phase='err';render()}}}
 function play(){if(Tv.on())Tv.load(G.url);else if(G?.url){if(!au.getAttribute('src')&&G?.url)au.src=G.url;au.play().catch(()=>paint())}}
@@ -2245,6 +2246,23 @@ function wnext(found,i){clearTimeout(W.fl);const it=W.cur;let nm='';if(found){nm
   (found?W.hit:W.pass).push(it);wdraw();wplay();
   if(found&&wall()&&Tv.on()){Tv.who({t:it.ans||it.w,s:it.sub,by:nm});W.fl=setTimeout(()=>{if(W.phase==='play')Tv.who()},2600)}else Tv.who()}
 
+/* ---- Quiz musicaux : décennie, avant ou après, quatre choix ---- */
+const QT={dec:{n:'Quelle décennie ?',d:'Un extrait joue. Entendez-vous sur la décennie de la chanson, puis touchez-la.'},
+ ba:{n:'Avant ou après ?',d:'Un extrait joue. La chanson est-elle sortie avant ou après l’année proposée ?'},
+ mc:{n:'Qui chante ?',d:'Un extrait joue. Trouvez le bon artiste parmi quatre choix, affichés aussi sur la télé.'}};
+function mkq(){const s=G.song,t=G.qt;
+  if(t==='dec'){const D=[1950,1960,1970,1980,1990,2000,2010,2020];G.q='Quelle décennie ?';G.opts=['Avant 1950',...D.map(d=>'Années '+d)];G.ans=s.y<1950?0:D.indexOf(Math.floor(s.y/10)*10)+1}
+  else if(t==='ba'){const o=shuffle([-12,-8,-5,-3,3,5,8,12]).map(d=>s.y+d).find(y=>y>=1950&&y<=2025)||s.y+3;G.q='Avant ou après '+o+' ?';G.opts=['Avant '+o,'Après '+o];G.ans=s.y<o?0:1}
+  else{const near=[...new Map(buildPool().filter(x=>norm(x.a)!==norm(s.a)).sort((a,b)=>Math.abs(a.y-s.y)-Math.abs(b.y-s.y)).map(x=>[norm(x.a),x.a])).values()].slice(0,12);
+    G.q='Qui chante ?';G.opts=shuffle([s.a,...shuffle(near).slice(0,3)]);G.ans=G.opts.indexOf(s.a)}}
+function qsetup(b){const q=b?.dataset?.q;if(QT[q])cfg.qt=q;G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;const D=QT[cfg.qt];
+  app.innerHTML=`<div class="top"><h2>${D.n}</h2><button class="ghost" data-a="home">Menu</button></div>
+  <p>${D.d} Un point par bonne réponse.</p>
+  ${tvBtn()}
+  <section><h2>Quelle musique ?</h2><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<button data-a="pack" data-k="${k}" aria-pressed="${cfg.packs.includes(k)}">${p.n}<small>${p.l.length} chansons</small></button>`).join('')}</div></section>
+  <section><label>Nombre de questions${sel('qn',[5,10,15,20],cfg.qn)}</label></section>
+  <section><p class="msg" id="sm" role="status"></p><button class="go" data-a="qstart">Commencer</button></section>`;paint();scrollTo(0,0)}
+
 /* ---- Réglages : Pif l'histoire et Blind test ---- */
 const sel=(id,opts,v,u)=>`<select id="${id}">${opts.map(n=>`<option value="${n}" ${n===v?'selected':''}>${n}${u||''}</option>`).join('')}</select>`;
 function hsetup(){G=null;busy++;au.pause();clearInterval(W.iv);W.on=false;
@@ -2266,11 +2284,14 @@ function bsetup(){SCR=bsetup;G=null;busy++;au.pause();clearInterval(W.iv);W.on=f
 /* ---- Écrans ---- *//* ---- Écrans ---- */
 function setup(){
   G=null;MODE='pif';busy++;au.pause();clearInterval(W.iv);W.on=false;const sv=store.get('solo',null);
-  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 18</small></p>
+  app.innerHTML=`<h1>Pif l'année</h1><p>Écoute l'extrait, tout le monde devine ensemble où placer la chanson dans la ligne du temps. <small>Version 19</small></p>
   ${sv?`<button class="go" data-a="resume">Reprendre la partie en cours</button>`:''}
   <section>${tvBtn()}</section>
   <section><h2>Les autres jeux</h2><div class="packs">
   <button data-a="bhome">Blind test express<small>Le plus rapide à nommer la chanson</small></button>
+  <button data-a="qhome" data-q="dec">Quelle décennie ?<small>Devine l'époque de la chanson</small></button>
+  <button data-a="qhome" data-q="ba">Avant ou après ?<small>Plus vieille ou plus récente ?</small></button>
+  <button data-a="qhome" data-q="mc">Qui chante ?<small>Quatre choix d'artistes</small></button>
   <button data-a="whome" data-m="hum">Fredonne-la<small>Fredonne, les autres devinent</small></button>
   <button data-a="hhome">Pif l'histoire<small>Place les événements en ordre</small></button>
   <button data-a="whome" data-m="dos">Dos à la télé<small>Fais deviner le mot affiché</small></button>
@@ -2299,15 +2320,16 @@ const tvBtn=()=>`<p><button class="ghost" style="width:100%" data-a="tv" id="tv"
 const disc=()=>`<button class="disc" id="disc" data-a="play" aria-label="Lecture ou pause"></button><div class="bar"><i id="pos"></i></div>${tvBtn()}`;
 const plur=(n,w)=>n+' '+w+(n>1?'s':'');
 function render(){
-  const T=G.teams[G.cur],P=G.phase,M=G.mode||'pif',B=M==='blind',H=M==='hist',ttl=H?'C’était en quelle année ?':B?'Qui chante ?':'Chanson mystère';
-  const head=`<div class="top"><div class="score">${B?G.pl.map(p=>`<span>${esc(p.n)} · ${p.pts}</span>`).join(''):`<span class="cur">${plur(T.tl.length,'carte')} sur ${G.goal}</span><span>${plur(G.miss||0,'erreur')}</span>`}</div><button class="ghost" data-a="menu">Menu</button></div>`;
+  const T=G.teams[G.cur],P=G.phase,M=G.mode||'pif',B=M==='blind',H=M==='hist',Q=M==='quiz',ttl=Q?(G.q||'Quiz musical'):H?'C’était en quelle année ?':B?'Qui chante ?':'Chanson mystère';
+  const head=`<div class="top"><div class="score">${Q?`<span class="cur">Question ${Math.min(G.n+(P==='reveal'?0:1),G.goal)} sur ${G.goal}</span><span>${G.ok} ${G.ok>1?'bonnes réponses':'bonne réponse'}</span>`:B?G.pl.map(p=>`<span>${esc(p.n)} · ${p.pts}</span>`).join(''):`<span class="cur">${plur(T.tl.length,'carte')} sur ${G.goal}</span><span>${plur(G.miss||0,'erreur')}</span>`}</div><button class="ghost" data-a="menu">Menu</button></div>`;
   let h=head;
   if(P==='load')h+=`<h2>${ttl}</h2><div class="disc on"></div><p class="msg">${H?'On pige une carte…':'On cherche un disque…'}</p>`;
   else if(P==='err')h+=blocked||self!==top?`<h2>Ouvre le jeu dans Chrome</h2><p>Tu es dans un aperçu qui bloque la musique. Le jeu, lui, est correct.</p><p>1. Télécharge le fichier avec le bouton de téléchargement ou de partage.<br>2. Ouvre l'application Fichiers (« Mes fichiers » sur Samsung), puis Téléchargements.<br>3. Touche pif-l-annee.html et choisis Chrome.</p>`:`<p class="msg">Impossible d'aller chercher la musique. Vérifie la connexion internet, et désactive un bloqueur de pub ou un DNS filtrant (Pi-hole, AdGuard) s'il y en a un.</p><button class="go" data-a="retry">Réessayer</button>`;
   else if(P==='out')h+=`<p class="msg">Toutes les chansons ont été jouées !</p><button class="go" data-a="reshuffle">Rebrasser le paquet</button>`;
   else if(P==='listen'){
     h+=`<h2>${ttl}</h2>`+(H?`<div class="rev"><b>${esc(G.song.t)}</b>${esc(G.song.a)}</div>${tvBtn()}`:disc())+`<div class="row"><button class="ghost" data-a="skip">${H?'Changer de carte':'Changer de chanson'}</button></div>`;
-    if(B)h+=`<section><h2>Qui a trouvé en premier ?</h2><div class="packs">${G.pl.map((p,i)=>`<button data-a="bpt" data-i="${i}" aria-pressed="true">${esc(p.n)}<small>${plur(p.pts,'point')}</small></button>`).join('')}</div><p></p><button class="ghost" style="width:100%" data-a="bpt" data-i="-1">Personne : voir la réponse</button></section>`;
+    if(Q)h+=`<section><div class="${G.opts.length>4?'packs':''}">${G.opts.map((o,i)=>`<button ${G.opts.length>4?'aria-pressed="true"':'style="width:100%;margin-bottom:8px"'} data-a="qa" data-i="${i}">${G.qt==='mc'?'ABCD'[i]+'. ':''}${esc(o)}</button>`).join('')}</div></section>`;
+    else if(B)h+=`<section><h2>Qui a trouvé en premier ?</h2><div class="packs">${G.pl.map((p,i)=>`<button data-a="bpt" data-i="${i}" aria-pressed="true">${esc(p.n)}<small>${plur(p.pts,'point')}</small></button>`).join('')}</div><p></p><button class="ghost" style="width:100%" data-a="bpt" data-i="-1">Personne : voir la réponse</button></section>`;
     else h+=`<section><h2>${H?'Où va cette carte ?':'Où va-t-elle ?'}</h2><p>${H?'Place l’événement parmi les cartes déjà placées.':'La chanson qui joue est cachée. Les cartes ci-dessous sont déjà placées et servent de repères.'}</p>${timeline(T.tl,'place')}</section><div class="sticky"><button class="go" data-a="lock" ${G.gap==null?'disabled':''}>${G.gap==null?'Choisis un emplacement':'Je confirme'}</button></div>`}
   else if(P==='steal'){
     const can=G.teams.map((t,i)=>i).filter(i=>i!==G.cur&&G.teams[i].tok>0);
@@ -2317,11 +2339,11 @@ function render(){
     <div class="sticky"><button class="go" data-a="reveal" ${G.steal!=null&&G.sgap==null?'disabled':''}>${G.steal!=null&&G.sgap==null?'Choisis un emplacement':'Voir la réponse'}</button></div>`}
   else if(P==='reveal'){
     const s=G.song,w=G.who;
-    const m=B?(w==null?'Personne n’a trouvé.':'Point pour '+G.pl[w].n+' !'):w==null?'Raté ! La carte est défaussée.':'Bien placé ! La carte s’ajoute à la ligne du temps.';
+    const m=Q?(G.pick===G.ans?'Bonne réponse !':'Raté ! C’était : '+G.opts[G.ans]):B?(w==null?'Personne n’a trouvé.':'Point pour '+G.pl[w].n+' !'):w==null?'Raté ! La carte est défaussée.':'Bien placé ! La carte s’ajoute à la ligne du temps.';
     h+=`<div class="rev"><span class="big">${s.y}</span><b>${esc(s.t)}</b>${esc(s.a)}${G.src?`<small style="display:block;margin-top:10px">Extrait joué : ${esc(G.src)}</small>`:''}</div><p class="msg">${esc(m)}</p>
-    ${G.win!=null?`<h1 style="text-align:center;margin:20px 0">${B?esc(G.pl[G.win].n)+' gagne !':'Gagné '+(G.miss?'avec '+plur(G.miss,'erreur'):'sans erreur')+' !'}</h1><button class="go" data-a="home">Nouvelle partie</button>`:
-    `<div class="row"><button class="ghost" data-a="wrong">${H?'Annuler ce tour':'Mauvaise chanson : annuler ce tour'}</button></div><p></p><button class="go" data-a="next">${B?'Chanson suivante':'Tour suivant'}</button>`}
-    ${B?`<section><h2>Pointage</h2>${[...G.pl].sort((a,b)=>b.pts-a.pts).map(p=>`<div class="card" style="margin-bottom:8px;--c:var(--red)"><span class="big">${p.pts}</span><span><b>${esc(p.n)}</b></span></div>`).join('')}</section>`:`<section><h2>Ligne du temps</h2><p></p>${timeline(T.tl,'')}</section>`}`}
+    ${G.win!=null?`<h1 style="text-align:center;margin:20px 0">${Q?'Résultat : '+G.ok+' sur '+G.goal:B?esc(G.pl[G.win].n)+' gagne !':'Gagné '+(G.miss?'avec '+plur(G.miss,'erreur'):'sans erreur')+' !'}</h1><button class="go" data-a="home">Nouvelle partie</button>`:
+    `<div class="row"><button class="ghost" data-a="wrong">${H?'Annuler ce tour':'Mauvaise chanson : annuler ce tour'}</button></div><p></p><button class="go" data-a="next">${Q?'Question suivante':B?'Chanson suivante':'Tour suivant'}</button>`}
+    ${Q?'':B?`<section><h2>Pointage</h2>${[...G.pl].sort((a,b)=>b.pts-a.pts).map(p=>`<div class="card" style="margin-bottom:8px;--c:var(--red)"><span class="big">${p.pts}</span><span><b>${esc(p.n)}</b></span></div>`).join('')}</section>`:`<section><h2>Ligne du temps</h2><p></p>${timeline(T.tl,'')}</section>`}`}
   app.innerHTML=h;paint()}
 function paint(){const on=Tv.on()?Tv.playing():!au.paused,d=document.getElementById('disc');
   if(d&&d.dataset.on!==String(on)){d.dataset.on=on;d.classList.toggle('on',on);d.innerHTML=on?'':'<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>'}
@@ -2339,13 +2361,17 @@ const A={
   reshuffle(){G.deck=fillDeck().filter(s=>!G.teams.some(t=>t.tl.some(c=>key(c)===key(s))));if(G.deck.length)newSong();else setup()},
   whome:wsetup,wgo,wend,whit(b){wnext(true,wall()?+b.dataset.i:W.who)},wwho(b){W.who=+b.dataset.i;wsetup()},wskip(){wnext(false)},
   wpack(b){const a=cfg[WM[W.mode].sel],k=b.dataset.k,i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);b.setAttribute('aria-pressed',i<0);W.deck=[];store.set('cfg',cfg)},
+  qhome:qsetup,qstart(){start('quiz')},
+  qa(b){const i=+b.dataset.i,s=G.song,ok=i===G.ans;G.pick=i;G.n++;if(ok)G.ok++;G.who=ok?0:null;G.phase='reveal';if(G.n>=G.goal)G.win=0;
+    if(Tv.on())Tv.load(G.url,{t:s.y+' · '+s.t,s:s.a,at:Tv.rp.currentTime||0,play:Tv.playing(),y:String(s.y),t0:s.t,a:s.a,r:ok?'Bonne réponse !':'Raté !',ok});
+    render();save();scrollTo(0,0)},
   hhome:hsetup,bhome:bsetup,hstart(){start('hist')},bstart(){start('blind')},
   hpack(b){const k=b.dataset.k,i=cfg.hp.indexOf(k);i<0?cfg.hp.push(k):cfg.hp.splice(i,1);b.setAttribute('aria-pressed',i<0);store.set('cfg',cfg)},
   padd(){cfg.pl.push('Joueur '+(cfg.pl.length+1));store.set('cfg',cfg);SCR()},pdel(b){cfg.pl.splice(+b.dataset.i,1);store.set('cfg',cfg);SCR()},
   bpt(b){const i=+b.dataset.i,s=G.song,ok=i>=0;G.who=ok?i:null;if(ok&&++G.pl[i].pts>=G.goal)G.win=i;G.phase='reveal';
     if(Tv.on())Tv.load(G.url,{t:s.y+' · '+s.t,s:s.a+(ok?' · Point pour '+G.pl[i].n:''),at:Tv.rp.currentTime||0,play:Tv.playing(),y:String(s.y),t0:s.t,a:s.a,r:ok?'Point pour '+G.pl[i].n:'Personne n’a trouvé',ok});
     render();save();scrollTo(0,0)},
-  tv(){Tv.connect()},
+  tv(){Tv.on()?Tv.stop():Tv.connect()},
   play(){if(Tv.on())Tv.toggle();else if(au.paused)play();else au.pause()},
   gap(b){const i=+b.dataset.i;if(G.phase==='steal')G.sgap=i;else G.gap=i;render()},
   lock(){if(G.teams.some((t,i)=>i!==G.cur&&t.tok>0)){G.phase='steal';render();scrollTo(0,0)}else reveal()},
@@ -2353,7 +2379,7 @@ const A={
   unsteal(){G.steal=null;G.sgap=null;render()},
   reveal(){reveal()},
   bonus(){const T=G.teams[G.cur];G.bonus=!G.bonus;T.tok+=G.bonus?1:-1;save();render()},
-  wrong(){const s=G.song,T=G.teams[0];if(G.pl&&G.who!=null)G.pl[G.who].pts--;
+  wrong(){const s=G.song,T=G.teams[0];if(G.mode==='quiz'){G.n--;if(G.pick===G.ans)G.ok--}if(G.pl&&G.who!=null)G.pl[G.who].pts--;
     if(G.who==null)G.miss=Math.max(0,(G.miss||0)-1);T.tl=T.tl.filter(c=>key(c)!==key(s));
     store.set('bad',[...store.get('bad',[]),key(s)]);newSong();scrollTo(0,0)},
   skip(){newSong()},
@@ -2364,7 +2390,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.d
 app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.n!=null)cfg.names[+t.dataset.n]=t.value;
   if(t.id==='mine'){cfg.mine=t.value;count()}
-  if(t.dataset.p!=null)cfg.pl[+t.dataset.p]=t.value;if(t.id==='hg')cfg.hg=+t.value;if(t.id==='bg')cfg.bg=+t.value;if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
+  if(t.dataset.p!=null)cfg.pl[+t.dataset.p]=t.value;if(t.id==='qn')cfg.qn=+t.value;if(t.id==='hg')cfg.hg=+t.value;if(t.id==='bg')cfg.bg=+t.value;if(t.id==='wd')cfg.wd=+t.value;if(t.id==='goal')cfg.goal=+t.value;if(t.id==='min')cfg.min=+t.value;store.set('cfg',cfg)});
 setup();paint();
 }
 </script></body></html>
