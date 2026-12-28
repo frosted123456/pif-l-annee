@@ -2176,6 +2176,558 @@ Bibliothèque|livres,lire,silence,emprunter
 Hôpital|malade,médecin,urgence,infirmière
 Zoo|animaux,cages,lion,visiter
 Cinéma|film,maïs soufflé,écran,billet`.split('\n');
+/* 551 mots de plus : mot|interdits|word|forbidden */
+const MI2=`Chat|miauler,souris,moustaches,ronronner|Cat|meow,mouse,whiskers,purr
+Cheval|galop,selle,crinière,cavalier|Horse|gallop,saddle,mane,rider
+Cochon|rose,boue,ferme,jambon|Pig|pink,mud,farm,ham
+Mouton|laine,bêler,berger,troupeau|Sheep|wool,baa,shepherd,flock
+Poule|œuf,coq,ferme,plumes|Hen|egg,rooster,farm,feathers
+Canard|coin-coin,étang,bec,plumes|Duck|quack,pond,beak,feathers
+Lapin|carottes,oreilles,sauter,Pâques|Rabbit|carrots,ears,hop,Easter
+Écureuil|noix,arbre,queue,gris|Squirrel|nuts,tree,tail,grey
+Castor|barrage,dents,queue,Canada|Beaver|dam,teeth,tail,Canada
+Orignal|panache,forêt,chasse,grand|Moose|antlers,forest,hunting,big
+Ours|miel,forêt,griffes,hiberner|Bear|honey,forest,claws,hibernate
+Loup|hurler,meute,lune,forêt|Wolf|howl,pack,moon,forest
+Renard|roux,rusé,queue,poulailler|Fox|red,sly,tail,henhouse
+Mouffette|puer,noir,blanc,rayure|Skunk|stink,black,white,stripe
+Raton laveur|masque,poubelle,nuit,voleur|Raccoon|mask,garbage,night,thief
+Lion|roi,crinière,rugir,savane|Lion|king,mane,roar,savanna
+Tigre|rayures,orange,félin,jungle|Tiger|stripes,orange,feline,jungle
+Éléphant|trompe,gris,défenses,gros|Elephant|trunk,grey,tusks,big
+Girafe|cou,long,taches,Afrique|Giraffe|neck,long,spots,Africa
+Singe|banane,grimper,arbre,jungle|Monkey|banana,climb,tree,jungle
+Zèbre|rayures,noir,blanc,cheval|Zebra|stripes,black,white,horse
+Kangourou|poche,sauter,Australie,bébé|Kangaroo|pouch,jump,Australia,baby
+Panda|bambou,noir,blanc,Chine|Panda|bamboo,black,white,China
+Pingouin|glace,froid,oiseau,marcher|Penguin|ice,cold,bird,walk
+Dauphin|mer,sauter,intelligent,gris|Dolphin|sea,jump,smart,grey
+Baleine|océan,énorme,jet,mammifère|Whale|ocean,huge,spout,mammal
+Pieuvre|tentacules,huit,mer,encre|Octopus|tentacles,eight,sea,ink
+Tortue|carapace,lente,verte,œufs|Turtle|shell,slow,green,eggs
+Grenouille|sauter,verte,étang,têtard|Frog|jump,green,pond,tadpole
+Serpent|ramper,venin,langue,long|Snake|slither,venom,tongue,long
+Crocodile|dents,rivière,vert,mâchoire|Crocodile|teeth,river,green,jaw
+Papillon|ailes,chenille,couleurs,voler|Butterfly|wings,caterpillar,colours,fly
+Abeille|miel,piquer,ruche,jaune|Bee|honey,sting,hive,yellow
+Maringouin|piquer,été,gratter,sang|Mosquito|bite,summer,scratch,blood
+Fourmi|petite,colonie,travailler,pique-nique|Ant|small,colony,work,picnic
+Coccinelle|rouge,points,noir,insecte|Ladybug|red,dots,black,insect
+Escargot|coquille,lent,baver,antennes|Snail|shell,slow,slime,antennae
+Hibou|nuit,yeux,hou,oiseau|Owl|night,eyes,hoot,bird
+Perroquet|parler,couleurs,répéter,pirate|Parrot|talk,colours,repeat,pirate
+Aigle|voler,serres,oiseau,montagne|Eagle|fly,talons,bird,mountain
+Chameau|bosses,désert,sable,soif|Camel|humps,desert,sand,thirst
+Hérisson|piquants,boule,petit,nuit|Hedgehog|spines,ball,small,night
+Chauve-souris|nuit,voler,grotte,vampire|Bat|night,fly,cave,vampire
+Poisson rouge|bocal,nager,eau,orange|Goldfish|bowl,swim,water,orange
+Homard|pinces,rouge,mer,bouillir|Lobster|claws,red,sea,boil
+Dindon|glouglou,Action de grâce,volaille,farce|Turkey|gobble,Thanksgiving,poultry,stuffing
+Hamburger|pain,boulette,ketchup,frites|Hamburger|bun,patty,ketchup,fries
+Hot-dog|saucisse,pain,moutarde,vapeur|Hot dog|sausage,bun,mustard,steamed
+Spaghetti|pâtes,sauce,boulettes,fourchette|Spaghetti|pasta,sauce,meatballs,fork
+Crêpe|sirop,mince,poêle,déjeuner|Crêpe|syrup,thin,pan,breakfast
+Pâté chinois|maïs,steak,patates,ketchup|Shepherd's pie|corn,beef,potatoes,ketchup
+Tarte au sucre|dessert,brun,croûte,cabane|Sugar pie|dessert,brown,crust,shack
+Queue de castor|pâte,sucre,cannelle,frite|BeaverTail|dough,sugar,cinnamon,fried
+Crème glacée|froid,cornet,vanille,été|Ice cream|cold,cone,vanilla,summer
+Gâteau|fête,glaçage,bougies,dessert|Cake|party,icing,candles,dessert
+Biscuit|lait,pépites,four,rond|Cookie|milk,chips,oven,round
+Beigne|trou,rond,sucre,café|Doughnut|hole,round,sugar,coffee
+Muffin|déjeuner,bleuets,moule,petit|Muffin|breakfast,blueberries,pan,small
+Croissant|beurre,France,déjeuner,feuilleté|Croissant|butter,France,breakfast,flaky
+Baguette de pain|France,long,croûte,boulangerie|Loaf of French bread|France,long,crust,bakery
+Sandwich|pain,jambon,lunch,tranches|Sandwich|bread,ham,lunch,slices
+Soupe|bol,cuillère,chaud,bouillon|Soup|bowl,spoon,hot,broth
+Salade|laitue,vinaigrette,légumes,bol|Salad|lettuce,dressing,vegetables,bowl
+Maïs soufflé|cinéma,beurre,éclater,salé|Popcorn|movies,butter,pop,salty
+Croustilles|sac,salé,croquant,patates|Chips|bag,salty,crunchy,potatoes
+Guimauve|feu,blanc,mou,griller|Marshmallow|fire,white,soft,roast
+Bonbon|sucre,Halloween,dents,sucer|Candy|sugar,Halloween,teeth,suck
+Gomme à mâcher|bulle,mâcher,menthe,coller|Chewing gum|bubble,chew,mint,stick
+Suçon|bâton,lécher,sucre,rond|Lollipop|stick,lick,sugar,round
+Barbe à papa|rose,sucre,foire,nuage|Cotton candy|pink,sugar,fair,cloud
+Œuf|poule,coquille,jaune,déjeuner|Egg|hen,shell,yolk,breakfast
+Bacon|cochon,croustillant,déjeuner,gras|Bacon|pig,crispy,breakfast,fat
+Céréales|bol,lait,matin,boîte|Cereal|bowl,milk,morning,box
+Rôties|pain,grille-pain,beurre,matin|Toast|bread,toaster,butter,morning
+Beurre d'arachide|tartiner,noix,rôties,allergie|Peanut butter|spread,nuts,toast,allergy
+Confiture|fraises,pot,tartiner,sucre|Jam|strawberries,jar,spread,sugar
+Yogourt|lait,cuillère,fruits,pot|Yogurt|milk,spoon,fruit,cup
+Lait|vache,blanc,verre,céréales|Milk|cow,white,glass,cereal
+Jus d'orange|fruit,matin,presser,verre|Orange juice|fruit,morning,squeeze,glass
+Limonade|citron,été,sucre,kiosque|Lemonade|lemon,summer,sugar,stand
+Chocolat chaud|hiver,tasse,guimauves,lait|Hot chocolate|winter,mug,marshmallows,milk
+Thé|tasse,sachet,chaud,Angleterre|Tea|cup,bag,hot,England
+Eau|boire,robinet,bouteille,soif|Water|drink,tap,bottle,thirst
+Pomme|rouge,arbre,tarte,croquer|Apple|red,tree,pie,bite
+Fraise|rouge,été,cueillir,petit|Strawberry|red,summer,pick,small
+Bleuet|bleu,Lac-Saint-Jean,petit,tarte|Blueberry|blue,Lac-Saint-Jean,small,pie
+Framboise|rouge,petit,buisson,confiture|Raspberry|red,small,bush,jam
+Orange|agrume,jus,peler,rond|Orange|citrus,juice,peel,round
+Citron|jaune,sûr,agrume,limonade|Lemon|yellow,sour,citrus,lemonade
+Melon d'eau|été,rouge,pépins,vert|Watermelon|summer,red,seeds,green
+Ananas|tropical,jaune,piquant,pizza|Pineapple|tropical,yellow,spiky,pizza
+Raisin|grappe,vin,violet,petit|Grape|bunch,wine,purple,small
+Cerise|rouge,noyau,queue,gâteau|Cherry|red,pit,stem,cake
+Citrouille|Halloween,orange,tarte,sculpter|Pumpkin|Halloween,orange,pie,carve
+Carotte|orange,lapin,légume,croquer|Carrot|orange,rabbit,vegetable,crunch
+Patate|frites,purée,terre,éplucher|Potato|fries,mashed,ground,peel
+Tomate|rouge,ketchup,salade,sauce|Tomato|red,ketchup,salad,sauce
+Concombre|vert,salade,cornichon,long|Cucumber|green,salad,pickle,long
+Brocoli|vert,arbre,légume,enfants|Broccoli|green,tree,vegetable,kids
+Oignon|pleurer,couches,éplucher,odeur|Onion|cry,layers,peel,smell
+Ail|vampire,gousse,haleine,odeur|Garlic|vampire,clove,breath,smell
+Champignon|forêt,chapeau,pizza,vénéneux|Mushroom|forest,cap,pizza,poisonous
+Maïs|épi,jaune,épluchette,grains|Corn|cob,yellow,husking,kernels
+Petits pois|vert,rond,cosse,légume|Peas|green,round,pod,vegetable
+Riz|blanc,Chine,grains,sushi|Rice|white,China,grains,sushi
+Sushi|riz,poisson,Japon,baguettes|Sushi|rice,fish,Japan,chopsticks
+Tacos|Mexique,coquille,viande,salsa|Tacos|Mexico,shell,meat,salsa
+Lasagne|pâtes,étages,fromage,four|Lasagna|pasta,layers,cheese,oven
+Macaroni au fromage|pâtes,orange,boîte,enfants|Mac and cheese|pasta,orange,box,kids
+Fèves au lard|cabane,brun,mélasse,déjeuner|Baked beans|shack,brown,molasses,breakfast
+Tire sur la neige|érable,bâton,cabane,printemps|Maple taffy on snow|maple,stick,shack,spring
+Grilled cheese|pain,fondu,poêle,soupe|Grilled cheese|bread,melted,pan,soup
+Ketchup|rouge,tomate,frites,bouteille|Ketchup|red,tomato,fries,bottle
+Moutarde|jaune,hot-dog,piquante,pot|Mustard|yellow,hot dog,spicy,jar
+Mayonnaise|blanc,œufs,sandwich,pot|Mayonnaise|white,eggs,sandwich,jar
+Sel|poivre,blanc,salière,mer|Salt|pepper,white,shaker,sea
+Sucre|blanc,doux,café,bonbon|Sugar|white,sweet,coffee,candy
+Miel|abeille,doré,collant,ruche|Honey|bee,golden,sticky,hive
+Beurre|jaune,tartiner,lait,fondre|Butter|yellow,spread,milk,melt
+Pain|boulangerie,tranche,rôties,farine|Bread|bakery,slice,toast,flour
+Barbecue|griller,été,propane,steak|Barbecue|grill,summer,propane,steak
+Pique-nique|nappe,panier,parc,fourmis|Picnic|blanket,basket,park,ants
+Table|chaises,manger,pattes,nappe|Table|chairs,eat,legs,tablecloth
+Chaise|s'asseoir,pattes,dossier,table|Chair|sit,legs,back,table
+Divan|salon,coussins,s'asseoir,télé|Couch|living room,cushions,sit,TV
+Oreiller|tête,dormir,plumes,lit|Pillow|head,sleep,feathers,bed
+Couverture|chaud,lit,doudou,froid|Blanket|warm,bed,security blanket,cold
+Lampe|lumière,ampoule,allumer,abat-jour|Lamp|light,bulb,turn on,shade
+Miroir|reflet,regarder,vitre,salle de bain|Mirror|reflection,look,glass,bathroom
+Horloge|heure,aiguilles,tic-tac,mur|Clock|time,hands,tick-tock,wall
+Réveille-matin|sonner,matin,lever,snooze|Alarm clock|ring,morning,wake,snooze
+Télécommande|boutons,télé,chaîne,perdre|Remote control|buttons,TV,channel,lose
+Four|cuire,chaud,gâteau,cuisine|Oven|bake,hot,cake,kitchen
+Micro-ondes|réchauffer,bip,rapide,minutes|Microwave|reheat,beep,fast,minutes
+Grille-pain|rôties,sauter,pain,matin|Toaster|toast,pop,bread,morning
+Lave-vaisselle|assiettes,laver,cuisine,savon|Dishwasher|plates,wash,kitchen,soap
+Laveuse|linge,savon,tourner,sécheuse|Washing machine|clothes,soap,spin,dryer
+Aspirateur|poussière,bruit,tapis,sucer|Vacuum cleaner|dust,noise,carpet,suck
+Balai|plancher,ramasser,sorcière,poussière|Broom|floor,sweep,witch,dust
+Poubelle|déchets,sac,jeter,odeur|Garbage can|waste,bag,throw,smell
+Douche|eau,laver,savon,rideau|Shower|water,wash,soap,curtain
+Toilette|chasse,papier,siège,salle de bain|Toilet|flush,paper,seat,bathroom
+Savon|laver,mousse,mains,bulles|Soap|wash,lather,hands,bubbles
+Serviette|sécher,bain,plage,essuyer|Towel|dry,bath,beach,wipe
+Dentifrice|tube,menthe,brosse,dents|Toothpaste|tube,mint,brush,teeth
+Peigne|cheveux,dents,démêler,coiffer|Comb|hair,teeth,untangle,style
+Clé|porte,serrure,ouvrir,trousseau|Key|door,lock,open,keyring
+Porte|ouvrir,poignée,cogner,entrer|Door|open,handle,knock,enter
+Fenêtre|vitre,ouvrir,rideau,regarder|Window|glass,open,curtain,look
+Escalier|marches,monter,descendre,étage|Stairs|steps,go up,go down,floor
+Foyer|feu,bûches,chaleur,cheminée|Fireplace|fire,logs,heat,chimney
+Tapis|plancher,doux,salon,volant|Carpet|floor,soft,living room,flying
+Rideau|fenêtre,tirer,tissu,douche|Curtain|window,pull,fabric,shower
+Fourchette|piquer,couteau,manger,dents|Fork|poke,knife,eat,prongs
+Cuillère|soupe,manger,ronde,céréales|Spoon|soup,eat,round,cereal
+Couteau|couper,lame,fourchette,tranchant|Knife|cut,blade,fork,sharp
+Assiette|manger,ronde,vaisselle,table|Plate|eat,round,dishes,table
+Verre|boire,eau,vitre,casser|Glass|drink,water,window,break
+Tasse|café,anse,boire,chaud|Mug|coffee,handle,drink,hot
+Casserole|cuire,poêle,couvercle,cuisinière|Pot|cook,pan,lid,stove
+Ciseaux|couper,papier,lames,bricolage|Scissors|cut,paper,blades,crafts
+Marteau|clou,frapper,outil,bois|Hammer|nail,hit,tool,wood
+Tournevis|vis,tourner,outil,étoile|Screwdriver|screw,turn,tool,star
+Échelle|monter,barreaux,haut,toit|Ladder|climb,rungs,high,roof
+Pelle|creuser,neige,sable,manche|Shovel|dig,snow,sand,handle
+Râteau|feuilles,automne,ramasser,jardin|Rake|leaves,fall,gather,garden
+Tondeuse|gazon,couper,bruit,été|Lawn mower|grass,cut,noise,summer
+Souffleuse|neige,hiver,entrée,bruit|Snowblower|snow,winter,driveway,noise
+Boîte aux lettres|courrier,facteur,lettres,poste|Mailbox|mail,carrier,letters,post
+Valise|voyage,vêtements,roulettes,aéroport|Suitcase|trip,clothes,wheels,airport
+Sac à dos|école,épaules,livres,bretelles|Backpack|school,shoulders,books,straps
+Portefeuille|argent,cartes,poche,cuir|Wallet|money,cards,pocket,leather
+Montre|heure,poignet,bracelet,aiguilles|Watch|time,wrist,band,hands
+Bague|doigt,mariage,diamant,bijou|Ring|finger,wedding,diamond,jewellery
+Chandelle|flamme,cire,allumer,panne|Candle|flame,wax,light,outage
+Allumette|feu,frotter,boîte,flamme|Match|fire,strike,box,flame
+Lampe de poche|noir,piles,lumière,camping|Flashlight|dark,batteries,light,camping
+Ballon|gonfler,fête,air,éclater|Balloon|inflate,party,air,pop
+Policier|uniforme,arrêter,sirène,voleur|Police officer|uniform,arrest,siren,thief
+Professeur|école,classe,élèves,tableau|Teacher|school,class,students,board
+Infirmière|hôpital,piqûre,soigner,malade|Nurse|hospital,needle,care,sick
+Vétérinaire|animaux,soigner,chien,clinique|Veterinarian|animals,treat,dog,clinic
+Cuisinier|restaurant,chef,recette,toque|Cook|restaurant,chef,recipe,hat
+Boulanger|pain,farine,four,matin|Baker|bread,flour,oven,morning
+Fermier|tracteur,vaches,champs,grange|Farmer|tractor,cows,fields,barn
+Pilote|avion,voler,cockpit,uniforme|Pilot|plane,fly,cockpit,uniform
+Astronaute|espace,fusée,Lune,combinaison|Astronaut|space,rocket,Moon,suit
+Plombier|tuyaux,fuite,toilette,eau|Plumber|pipes,leak,toilet,water
+Électricien|fils,courant,lumière,prise|Electrician|wires,current,light,outlet
+Menuisier|bois,scie,marteau,meubles|Carpenter|wood,saw,hammer,furniture
+Mécanicien|auto,garage,réparer,huile|Mechanic|car,garage,repair,oil
+Coiffeuse|cheveux,ciseaux,salon,couper|Hairdresser|hair,scissors,salon,cut
+Facteur|lettres,courrier,poste,livrer|Mail carrier|letters,mail,post,deliver
+Chauffeur d'autobus|volant,jaune,école,arrêt|Bus driver|wheel,yellow,school,stop
+Camionneur|route,gros,remorque,livraison|Trucker|road,big,trailer,delivery
+Caissière|épicerie,payer,caisse,scanner|Cashier|grocery,pay,register,scan
+Serveuse|restaurant,commande,plateau,pourboire|Waitress|restaurant,order,tray,tip
+Chanteur|micro,chanson,voix,scène|Singer|microphone,song,voice,stage
+Acteur|film,rôle,jouer,cinéma|Actor|movie,role,play,cinema
+Arbitre|sifflet,match,rayé,punition|Referee|whistle,game,striped,penalty
+Gardien de but|filet,arrêt,masque,hockey|Goalie|net,save,mask,hockey
+Sauveteur|piscine,sifflet,nager,noyade|Lifeguard|pool,whistle,swim,drowning
+Photographe|appareil,photo,sourire,flash|Photographer|camera,picture,smile,flash
+Peintre|pinceau,tableau,couleurs,toile|Painter|brush,painting,colours,canvas
+Écrivain|livre,écrire,histoire,auteur|Writer|book,write,story,author
+Journaliste|nouvelles,micro,reportage,télé|Journalist|news,microphone,report,TV
+Scientifique|laboratoire,expérience,sarrau,découverte|Scientist|laboratory,experiment,lab coat,discovery
+Détective|enquête,indices,loupe,mystère|Detective|investigation,clues,magnifying glass,mystery
+Princesse|château,robe,prince,couronne|Princess|castle,dress,prince,crown
+Chevalier|armure,épée,cheval,château|Knight|armour,sword,horse,castle
+Sorcière|balai,chapeau,potion,Halloween|Witch|broom,hat,potion,Halloween
+Vampire|sang,dents,cape,nuit|Vampire|blood,fangs,cape,night
+Zombie|mort,marcher,cerveau,Halloween|Zombie|dead,walk,brain,Halloween
+Momie|bandelettes,Égypte,pyramide,tombeau|Mummy|bandages,Egypt,pyramid,tomb
+Dragon|feu,ailes,cracher,chevalier|Dragon|fire,wings,breathe,knight
+Licorne|corne,cheval,arc-en-ciel,magique|Unicorn|horn,horse,rainbow,magic
+Sirène|queue,mer,poisson,chanter|Mermaid|tail,sea,fish,sing
+Fée|ailes,baguette,dents,magie|Fairy|wings,wand,teeth,magic
+Géant|grand,énorme,haricot,ogre|Giant|tall,huge,beanstalk,ogre
+Extraterrestre|vert,soucoupe,espace,planète|Alien|green,saucer,space,planet
+Super-héros|cape,pouvoirs,sauver,masque|Superhero|cape,powers,save,mask
+Ninja|noir,Japon,silencieux,étoiles|Ninja|black,Japan,silent,stars
+Cowboy|chapeau,cheval,lasso,Far West|Cowboy|hat,horse,lasso,Wild West
+Épouvantail|paille,champ,corbeaux,chapeau|Scarecrow|straw,field,crows,hat
+Pharmacie|médicaments,prescription,pilules,comptoir|Pharmacy|medication,prescription,pills,counter
+Restaurant|menu,serveur,manger,addition|Restaurant|menu,waiter,eat,bill
+Banque|argent,guichet,compte,coffre|Bank|money,teller,account,vault
+Bureau de poste|timbres,lettres,colis,facteur|Post office|stamps,letters,parcels,carrier
+Station-service|essence,pompe,auto,plein|Gas station|gas,pump,car,fill up
+Garage|auto,porte,outils,stationner|Garage|car,door,tools,park
+Aéroport|avions,valises,décoller,sécurité|Airport|planes,suitcases,take off,security
+Gare|train,quai,billets,rails|Train station|train,platform,tickets,rails
+Métro|souterrain,Montréal,station,wagon|Subway|underground,Montreal,station,car
+Ferme|vaches,tracteur,grange,foin|Farm|cows,tractor,barn,hay
+Aréna|glace,hockey,patins,zamboni|Arena|ice,hockey,skates,Zamboni
+Parc|balançoires,glissade,arbres,jouer|Park|swings,slide,trees,play
+Musée|tableaux,visiter,ancien,exposition|Museum|paintings,visit,old,exhibit
+Église|clocher,messe,prêtre,prier|Church|steeple,mass,priest,pray
+Château|roi,tours,pont-levis,princesse|Castle|king,towers,drawbridge,princess
+Phare|lumière,mer,bateaux,tour|Lighthouse|light,sea,boats,tower
+Pont|rivière,traverser,autos,Champlain|Bridge|river,cross,cars,Champlain
+Tunnel|sous,noir,traverser,montagne|Tunnel|under,dark,through,mountain
+Île|eau,entourée,palmier,déserte|Island|water,surrounded,palm tree,deserted
+Montagne|sommet,grimper,ski,haute|Mountain|summit,climb,ski,high
+Volcan|lave,éruption,cratère,feu|Volcano|lava,eruption,crater,fire
+Désert|sable,chaud,chameau,sec|Desert|sand,hot,camel,dry
+Forêt|arbres,bois,animaux,champignons|Forest|trees,woods,animals,mushrooms
+Jungle|singes,lianes,tropical,Tarzan|Jungle|monkeys,vines,tropical,Tarzan
+Lac|eau,chalet,pêcher,baignade|Lake|water,cottage,fish,swimming
+Rivière|eau,courant,pont,canot|River|water,current,bridge,canoe
+Chute d'eau|Niagara,tomber,rochers,rivière|Waterfall|Niagara,fall,rocks,river
+Océan|vagues,salé,immense,baleines|Ocean|waves,salty,vast,whales
+Grotte|noir,chauve-souris,roche,ours|Cave|dark,bats,rock,bear
+Pôle Nord|froid,père Noël,glace,ours polaire|North Pole|cold,Santa,ice,polar bear
+Soleil|chaud,jaune,ciel,été|Sun|hot,yellow,sky,summer
+Étoile|ciel,nuit,briller,filante|Star|sky,night,shine,shooting
+Planète|Terre,espace,ronde,système solaire|Planet|Earth,space,round,solar system
+Nuage|ciel,blanc,pluie,gris|Cloud|sky,white,rain,grey
+Pluie|eau,gouttes,parapluie,nuages|Rain|water,drops,umbrella,clouds
+Arc-en-ciel|couleurs,pluie,soleil,trésor|Rainbow|colours,rain,sun,treasure
+Orage|tonnerre,éclairs,pluie,peur|Thunderstorm|thunder,lightning,rain,fear
+Éclair|orage,lumière,tonnerre,ciel|Lightning|storm,light,thunder,sky
+Vent|souffler,air,feuilles,cerf-volant|Wind|blow,air,leaves,kite
+Tornade|vent,tourbillon,détruire,entonnoir|Tornado|wind,twister,destroy,funnel
+Tempête de neige|hiver,blanc,école fermée,vent|Snowstorm|winter,white,school closed,wind
+Verglas|glace,glisser,pluie,branches|Freezing rain|ice,slip,rain,branches
+Glace|froid,eau,patiner,gelé|Ice|cold,water,skate,frozen
+Flocon|neige,blanc,tomber,unique|Snowflake|snow,white,fall,unique
+Brouillard|voir,gris,nuage,matin|Fog|see,grey,cloud,morning
+Automne|feuilles,couleurs,octobre,râteau|Fall|leaves,colours,October,rake
+Printemps|fleurs,fonte,avril,bourgeons|Spring|flowers,melt,April,buds
+Été|chaud,vacances,soleil,piscine|Summer|hot,vacation,sun,pool
+Arbre|tronc,feuilles,branches,forêt|Tree|trunk,leaves,branches,forest
+Fleur|pétales,jardin,bouquet,sentir|Flower|petals,garden,bouquet,smell
+Rose|épines,rouge,amour,fleur|Rose|thorns,red,love,flower
+Tournesol|jaune,soleil,graines,grand|Sunflower|yellow,sun,seeds,tall
+Pissenlit|jaune,gazon,souffler,mauvaise herbe|Dandelion|yellow,lawn,blow,weed
+Cactus|piquant,désert,vert,eau|Cactus|prickly,desert,green,water
+Gazon|vert,tondeuse,pelouse,couper|Grass|green,mower,lawn,cut
+Feuille|arbre,automne,verte,tomber|Leaf|tree,fall,green,drop
+Érable|sirop,feuille,Canada,arbre|Maple|syrup,leaf,Canada,tree
+Jardin|légumes,fleurs,planter,arroser|Garden|vegetables,flowers,plant,water
+Autobus scolaire|jaune,école,enfants,arrêt|School bus|yellow,school,children,stop
+Camion de pompier|rouge,échelle,sirène,feu|Fire truck|red,ladder,siren,fire
+Ambulance|sirène,hôpital,urgence,blessé|Ambulance|siren,hospital,emergency,injured
+Tracteur|ferme,roues,champ,fermier|Tractor|farm,wheels,field,farmer
+Moto|deux,roues,casque,moteur|Motorcycle|two,wheels,helmet,engine
+Trottinette|pousser,roues,pied,guidon|Scooter|push,wheels,foot,handlebars
+Planche à roulettes|skate,roues,figures,parc|Skateboard|skate,wheels,tricks,park
+Train|rails,wagons,locomotive,gare|Train|rails,cars,locomotive,station
+Bateau|eau,voile,capitaine,flotter|Boat|water,sail,captain,float
+Canot|pagaie,lac,ramer,rivière|Canoe|paddle,lake,row,river
+Sous-marin|eau,profond,périscope,jaune|Submarine|water,deep,periscope,yellow
+Hélicoptère|hélice,voler,pales,bruit|Helicopter|rotor,fly,blades,noise
+Fusée|espace,décoller,astronaute,Lune|Rocket|space,launch,astronaut,Moon
+Montgolfière|ballon,air chaud,panier,voler|Hot-air balloon|balloon,hot air,basket,fly
+Taxi|jaune,payer,chauffeur,course|Taxi|yellow,pay,driver,ride
+Traîneau|neige,glisser,chiens,pente|Sled|snow,slide,dogs,hill
+Zamboni|glace,aréna,surfaceuse,hockey|Zamboni|ice,arena,resurfacer,hockey
+Feu de circulation|rouge,vert,jaune,arrêter|Traffic light|red,green,yellow,stop
+Panneau d'arrêt|rouge,stop,coin,octogone|Stop sign|red,stop,corner,octagon
+Stationnement|auto,place,lignes,payer|Parking lot|car,spot,lines,pay
+Tête|cheveux,cerveau,cou,chapeau|Head|hair,brain,neck,hat
+Nez|sentir,visage,moucher,narines|Nose|smell,face,blow,nostrils
+Bouche|lèvres,dents,parler,manger|Mouth|lips,teeth,talk,eat
+Oreille|entendre,écouter,boucle,son|Ear|hear,listen,earring,sound
+Œil|voir,paupière,cligner,lunettes|Eye|see,eyelid,blink,glasses
+Dent|bouche,blanche,fée,brosser|Tooth|mouth,white,fairy,brush
+Langue|bouche,goûter,parler,tirer|Tongue|mouth,taste,talk,stick out
+Main|doigts,bras,gant,serrer|Hand|fingers,arm,glove,shake
+Pied|orteils,jambe,soulier,marcher|Foot|toes,leg,shoe,walk
+Genou|jambe,plier,milieu,rotule|Knee|leg,bend,middle,kneecap
+Coude|bras,plier,milieu,éternuer|Elbow|arm,bend,middle,sneeze
+Cœur|battre,amour,sang,poitrine|Heart|beat,love,blood,chest
+Cerveau|penser,tête,intelligent,crâne|Brain|think,head,smart,skull
+Barbe|menton,poils,raser,père Noël|Beard|chin,hair,shave,Santa
+Moustache|lèvre,poils,nez,novembre|Moustache|lip,hair,nose,November
+Foulard|cou,hiver,laine,enrouler|Scarf|neck,winter,wool,wrap
+Bottes|hiver,pieds,neige,caoutchouc|Boots|winter,feet,snow,rubber
+Manteau|hiver,chaud,fermeture éclair,capuchon|Coat|winter,warm,zipper,hood
+Habit de neige|hiver,enfants,salopette,jouer|Snowsuit|winter,kids,overalls,play
+Pantoufles|pieds,maison,chaud,doux|Slippers|feet,house,warm,soft
+Pyjama|dormir,nuit,lit,confortable|Pyjamas|sleep,night,bed,comfy
+Bas|pieds,paire,trou,laine|Socks|feet,pair,hole,wool
+Souliers|pieds,lacets,marcher,paire|Shoes|feet,laces,walk,pair
+Casquette|tête,palette,soleil,baseball|Cap|head,visor,sun,baseball
+Chapeau|tête,soleil,magicien,porter|Hat|head,sun,magician,wear
+Maillot de bain|piscine,plage,nager,été|Swimsuit|pool,beach,swim,summer
+Robe|fille,princesse,mariage,jupe|Dress|girl,princess,wedding,skirt
+Cravate|cou,nœud,chemise,travail|Tie|neck,knot,shirt,work
+Ceinture|pantalon,taille,boucle,cuir|Belt|pants,waist,buckle,leather
+Jeans|pantalon,bleu,denim,poches|Jeans|pants,blue,denim,pockets
+Chandail|haut,laine,manches,tricot|Sweater|top,wool,sleeves,knit
+Gants|mains,doigts,hiver,cuir|Gloves|hands,fingers,winter,leather
+Lunettes de soleil|été,yeux,plage,sombre|Sunglasses|summer,eyes,beach,dark
+Crayon|écrire,mine,efface,papier|Pencil|write,lead,eraser,paper
+Efface|crayon,erreur,frotter,rose|Eraser|pencil,mistake,rub,pink
+Règle|mesurer,centimètres,ligne,droite|Ruler|measure,centimetres,line,straight
+Cahier|écrire,pages,école,lignes|Notebook|write,pages,school,lines
+Livre|lire,pages,histoire,bibliothèque|Book|read,pages,story,library
+Dictionnaire|mots,définitions,alphabet,chercher|Dictionary|words,definitions,alphabet,look up
+Tableau|classe,craie,écrire,professeur|Blackboard|class,chalk,write,teacher
+Pupitre|école,élève,s'asseoir,classe|Desk|school,student,sit,class
+Récréation|cloche,jouer,cour,école|Recess|bell,play,yard,school
+Devoirs|école,maison,soir,leçons|Homework|school,home,evening,lessons
+Bulletin|notes,école,parents,étape|Report card|grades,school,parents,term
+Examen|étudier,notes,questions,stress|Exam|study,grades,questions,stress
+Boîte à lunch|dîner,école,sandwich,collation|Lunch box|lunch,school,sandwich,snack
+Colle|bâton,coller,papier,bricolage|Glue|stick,paste,paper,crafts
+Calculatrice|chiffres,calculer,boutons,maths|Calculator|numbers,calculate,buttons,math
+Ordinateur|clavier,écran,souris,internet|Computer|keyboard,screen,mouse,internet
+Tablette|écran,toucher,iPad,jeux|Tablet|screen,touch,iPad,games
+Clavier|touches,taper,lettres,ordinateur|Keyboard|keys,type,letters,computer
+Mot de passe|secret,compte,oublier,lettres|Password|secret,account,forget,letters
+Courriel|envoyer,message,arobas,boîte|Email|send,message,at sign,inbox
+Jeu vidéo|manette,console,écran,niveau|Video game|controller,console,screen,level
+Écouteurs|oreilles,musique,fil,son|Headphones|ears,music,wire,sound
+Photo|appareil,sourire,souvenir,album|Photo|camera,smile,memory,album
+Baseball|bâton,balle,but,lanceur|Baseball|bat,ball,base,pitcher
+Basketball|panier,dribbler,ballon,orange|Basketball|hoop,dribble,ball,orange
+Football|ballon,touché,casque,Super Bowl|Football|ball,touchdown,helmet,Super Bowl
+Tennis|raquette,balle,filet,court|Tennis|racket,ball,net,court
+Golf|bâton,trou,balle,vert|Golf|club,hole,ball,green
+Planche à neige|pente,hiver,snow,glisser|Snowboard|slope,winter,snow,slide
+Patinage|glace,patins,lames,aréna|Skating|ice,skates,blades,arena
+Natation|piscine,nager,eau,longueurs|Swimming|pool,swim,water,laps
+Course|courir,vite,souliers,ligne|Running|run,fast,shoes,line
+Quilles|boule,allée,abat,dalot|Bowling|ball,lane,strike,gutter
+Ballon-chasseur|lancer,éviter,gymnase,équipes|Dodgeball|throw,dodge,gym,teams
+Corde à danser|sauter,tourner,récréation,poignées|Skipping rope|jump,turn,recess,handles
+Trampoline|sauter,rebondir,filet,cour|Trampoline|jump,bounce,net,yard
+Glissade|parc,descendre,échelle,pente|Slide|park,go down,ladder,slope
+Balançoire|parc,pousser,chaînes,haut|Swing|park,push,chains,high
+Cerf-volant|vent,corde,voler,ciel|Kite|wind,string,fly,sky
+Pêche sur glace|trou,hiver,cabane,brimbale|Ice fishing|hole,winter,hut,tip-up
+Canne à pêche|poisson,ligne,hameçon,moulinet|Fishing rod|fish,line,hook,reel
+Chasse|orignal,fusil,automne,cache|Hunting|moose,rifle,fall,blind
+Karaté|ceinture,coups,Japon,kimono|Karate|belt,kicks,Japan,gi
+Gymnastique|roue,poutre,souplesse,tapis|Gymnastics|cartwheel,beam,flexibility,mat
+Danse|musique,bouger,pas,ballet|Dance|music,move,steps,ballet
+Yoga|tapis,postures,respirer,calme|Yoga|mat,poses,breathe,calm
+Coupe Stanley|hockey,trophée,gagner,séries|Stanley Cup|hockey,trophy,win,playoffs
+Médaille|or,gagner,cou,podium|Medal|gold,win,neck,podium
+Trophée|gagner,coupe,champion,or|Trophy|win,cup,champion,gold
+Piano|touches,noir,blanc,musique|Piano|keys,black,white,music
+Batterie|tambours,baguettes,rythme,cymbales|Drums|drums,sticks,rhythm,cymbals
+Violon|archet,cordes,musique,menton|Violin|bow,strings,music,chin
+Flûte|souffler,trous,musique,école|Flute|blow,holes,music,school
+Trompette|souffler,cuivre,pistons,fanfare|Trumpet|blow,brass,valves,band
+Accordéon|soufflet,touches,folklore,plier|Accordion|bellows,keys,folk,squeeze
+Harmonica|souffler,bouche,petit,blues|Harmonica|blow,mouth,small,blues
+Micro|chanter,voix,scène,parler|Microphone|sing,voice,stage,speak
+Chanson|musique,paroles,chanter,refrain|Song|music,lyrics,sing,chorus
+Radio|musique,auto,poste,écouter|Radio|music,car,station,listen
+Casse-tête|morceaux,image,assembler,boîte|Jigsaw puzzle|pieces,picture,assemble,box
+Cartes|jeu,as,brasser,cœur|Cards|game,ace,shuffle,heart
+Échecs|roi,reine,pions,damier|Chess|king,queen,pawns,board
+Dés|rouler,six,points,jeu|Dice|roll,six,dots,game
+Monopoly|argent,propriétés,prison,hôtel|Monopoly|money,properties,jail,hotel
+Lego|blocs,construire,briques,pied|Lego|blocks,build,bricks,foot
+Poupée|jouet,fille,habiller,Barbie|Doll|toy,girl,dress,Barbie
+Toutou|peluche,doux,ours,câlin|Stuffed animal|plush,soft,bear,cuddle
+Yo-yo|corde,monter,descendre,doigt|Yo-yo|string,up,down,finger
+Cache-cache|compter,trouver,jouer,se cacher|Hide-and-seek|count,find,play,hide
+Tague|courir,toucher,jouer,c'est toi|Tag|run,touch,play,you're it
+Chaise musicale|musique,s'asseoir,tourner,éliminé|Musical chairs|music,sit,walk around,out
+Bingo|numéros,carte,crier,boules|Bingo|numbers,card,shout,balls
+Piñata|bâton,bonbons,frapper,fête|Piñata|stick,candy,hit,party
+Feux d'artifice|ciel,couleurs,boum,fête|Fireworks|sky,colours,boom,celebration
+Cirque|clown,chapiteau,acrobates,jongler|Circus|clown,tent,acrobats,juggle
+Manège|parc,tourner,billets,La Ronde|Ride|park,spin,tickets,La Ronde
+Montagnes russes|manège,vite,crier,La Ronde|Roller coaster|ride,fast,scream,La Ronde
+Grande roue|manège,tourner,haut,nacelle|Ferris wheel|ride,turn,high,cabin
+Glissades d'eau|été,maillot,descendre,parc|Water slides|summer,swimsuit,go down,park
+Carnaval|Bonhomme,Québec,hiver,ceinture fléchée|Carnival|Bonhomme,Quebec,winter,arrow sash
+Pâques|chocolat,œufs,lapin,printemps|Easter|chocolate,eggs,bunny,spring
+Noël|sapin,cadeaux,décembre,père|Christmas|tree,presents,December,Santa
+Jour de l'An|minuit,janvier,bonne année,décompte|New Year's Day|midnight,January,happy new year,countdown
+Saint-Valentin|cœur,amour,février,chocolat|Valentine's Day|heart,love,February,chocolate
+Fête des Mères|maman,mai,fleurs,carte|Mother's Day|mom,May,flowers,card
+Fête des Pères|papa,juin,cravate,carte|Father's Day|dad,June,tie,card
+Saint-Jean-Baptiste|Québec,juin,feu,drapeau|Saint-Jean-Baptiste Day|Quebec,June,bonfire,flag
+Fête du Canada|juillet,drapeau,rouge,feux|Canada Day|July,flag,red,fireworks
+Action de grâce|dinde,octobre,merci,congé|Thanksgiving|turkey,October,thanks,holiday
+Bas de Noël|foyer,cadeaux,accrocher,surprises|Christmas stocking|fireplace,presents,hang,surprises
+Calendrier de l'avent|chocolat,décembre,portes,compter|Advent calendar|chocolate,December,doors,count
+Costume|déguisement,Halloween,porter,masque|Costume|disguise,Halloween,wear,mask
+Vacances|congé,été,voyage,repos|Vacation|time off,summer,trip,rest
+Fin de semaine|samedi,dimanche,congé,repos|Weekend|Saturday,Sunday,off,rest
+Drapeau|pays,mât,flotter,couleurs|Flag|country,pole,wave,colours
+Québec|province,français,fleur de lys,bleu|Quebec|province,French,fleur-de-lis,blue
+Canada|pays,érable,castor,nord|Canada|country,maple,beaver,north
+Tour Eiffel|Paris,France,fer,haute|Eiffel Tower|Paris,France,iron,tall
+Pyramide|Égypte,triangle,pharaon,désert|Pyramid|Egypt,triangle,pharaoh,desert
+Statue de la Liberté|New York,torche,verte,Amérique|Statue of Liberty|New York,torch,green,America
+Chutes Niagara|eau,Ontario,tomber,touristes|Niagara Falls|water,Ontario,fall,tourists
+Stade olympique|Montréal,tour,penchée,toit|Olympic Stadium|Montreal,tower,leaning,roof
+Château Frontenac|Québec,hôtel,vieux,fleuve|Château Frontenac|Quebec City,hotel,old,river
+Rocher Percé|Gaspésie,trou,mer,roche|Percé Rock|Gaspé,hole,sea,rock
+Fleuve Saint-Laurent|eau,bateaux,Québec,large|St. Lawrence River|water,ships,Quebec,wide
+Igloo|glace,neige,Inuit,dôme|Igloo|ice,snow,Inuit,dome
+Tipi|tente,peaux,poteaux,Autochtones|Tipi|tent,hides,poles,Indigenous
+Raquettes|neige,marcher,pieds,hiver|Snowshoes|snow,walk,feet,winter
+Ceinture fléchée|Carnaval,Bonhomme,taille,tissée|Arrow sash|Carnival,Bonhomme,waist,woven
+Cuillères de bois|musique,folklore,taper,genoux|Wooden spoons|music,folk,tap,knees
+Épluchette de blé d'Inde|maïs,été,fête,épis|Corn roast|corn,summer,party,cobs
+Vente de garage|vieux,objets,entrée,prix|Garage sale|old,things,driveway,prices
+Déménagement|boîtes,camion,juillet,maison|Moving day|boxes,truck,July,house
+Cône orange|construction,rue,travaux,Montréal|Orange cone|construction,street,roadwork,Montreal
+Dormir|lit,nuit,rêver,fatigué|Sleep|bed,night,dream,tired
+Rêve|dormir,nuit,cauchemar,imaginer|Dream|sleep,night,nightmare,imagine
+Ronfler|dormir,bruit,nez,nuit|Snore|sleep,noise,nose,night
+Bâiller|fatigué,bouche,ouvrir,sommeil|Yawn|tired,mouth,open,sleepy
+Éternuer|atchoum,nez,rhume,à tes souhaits|Sneeze|achoo,nose,cold,bless you
+Hoquet|hic,peur,eau,retenir|Hiccups|hic,scare,water,hold
+Rire|drôle,blague,sourire,ha ha|Laugh|funny,joke,smile,ha ha
+Pleurer|larmes,triste,yeux,mouchoir|Cry|tears,sad,eyes,tissue
+Chatouiller|rire,doigts,pieds,guili|Tickle|laugh,fingers,feet,coochie
+Câlin|bras,serrer,amour,doux|Hug|arms,squeeze,love,soft
+Bisou|lèvres,joue,amour,bec|Kiss|lips,cheek,love,peck
+Siffler|bouche,air,son,lèvres|Whistle|mouth,air,sound,lips
+Chuchoter|bas,oreille,secret,parler|Whisper|quiet,ear,secret,talk
+Crier|fort,voix,peur,bruit|Shout|loud,voice,scared,noise
+Applaudir|mains,bravo,spectacle,taper|Clap|hands,bravo,show,slap
+Sauter|haut,pieds,corde,bondir|Jump|high,feet,rope,leap
+Courir|vite,jambes,marcher,souffle|Run|fast,legs,walk,breath
+Nager|eau,piscine,bras,poisson|Swim|water,pool,arms,fish
+Grimper|monter,arbre,haut,escalade|Climb|go up,tree,high,climbing
+Danser|musique,bouger,pieds,fête|Dancing|music,move,feet,party
+Chanter|voix,chanson,micro,musique|Sing|voice,song,microphone,music
+Dessiner|crayon,papier,image,couleurs|Draw|pencil,paper,picture,colours
+Cuisiner|recette,four,chef,manger|Cooking|recipe,oven,chef,eat
+Magasiner|acheter,boutique,argent,centre d'achats|Shop|buy,store,money,mall
+Pelleter|neige,pelle,hiver,entrée|Shovel snow|snow,shovel,winter,driveway
+Ménage|nettoyer,balai,poussière,ranger|Housework|clean,broom,dust,tidy
+Vaisselle|laver,assiettes,évier,savon|Dishes|wash,plates,sink,soap
+Lavage|linge,laveuse,savon,plier|Laundry|clothes,washer,soap,fold
+Jardiner|plantes,terre,arroser,fleurs|Gardening|plants,soil,water,flowers
+Voyage|valise,avion,vacances,partir|Trip|suitcase,plane,vacation,leave
+Secret|dire,garder,chuchoter,personne|Secret|tell,keep,whisper,nobody
+Blague|rire,drôle,raconter,toc toc|Joke|laugh,funny,tell,knock knock
+Surprise|cadeau,étonné,fête,cacher|Surprise|present,amazed,party,hide
+Peur|noir,monstre,trembler,crier|Fear|dark,monster,shake,scream
+Colère|fâché,crier,rouge,calmer|Anger|mad,shout,red,calm
+Amour|cœur,aimer,bisou,Saint-Valentin|Love|heart,like,kiss,Valentine
+Amitié|amis,ensemble,copain,jouer|Friendship|friends,together,buddy,play
+Famille|parents,enfants,maison,ensemble|Family|parents,children,home,together
+Grand-père|papi,vieux,histoires,canne|Grandfather|grandpa,old,stories,cane
+Jumeaux|deux,pareils,frères,naissance|Twins|two,identical,brothers,birth
+Voisin|maison,à côté,clôture,rue|Neighbour|house,next door,fence,street
+Argent|payer,dollars,banque,riche|Money|pay,dollars,bank,rich
+Trésor|pirate,coffre,or,carte|Treasure|pirate,chest,gold,map
+Carte au trésor|pirate,X,chercher,île|Treasure map|pirate,X,search,island
+Couronne|roi,tête,or,reine|Crown|king,head,gold,queen
+Épée|chevalier,lame,combat,fourreau|Sword|knight,blade,fight,sheath
+Bouclier|chevalier,protéger,épée,rond|Shield|knight,protect,sword,round
+Baguette magique|fée,sorcier,sort,étoile|Magic wand|fairy,wizard,spell,star
+Potion|sorcière,boire,chaudron,magique|Potion|witch,drink,cauldron,magic
+Boule de cristal|voyante,futur,voir,ronde|Crystal ball|fortune teller,future,see,round
+Tapis volant|magique,voler,Aladdin,lampe|Flying carpet|magic,fly,Aladdin,lamp
+Loupe|grossir,détective,voir,verre|Magnifying glass|enlarge,detective,see,lens
+Boussole|nord,direction,aiguille,perdu|Compass|north,direction,needle,lost
+Jumelles|voir,loin,oiseaux,deux|Binoculars|see,far,birds,two
+Télescope|étoiles,loin,voir,ciel|Telescope|stars,far,see,sky
+Microscope|petit,grossir,laboratoire,cellules|Microscope|tiny,magnify,laboratory,cells
+Aimant|coller,métal,frigo,attirer|Magnet|stick,metal,fridge,attract
+Thermomètre|température,fièvre,degrés,froid|Thermometer|temperature,fever,degrees,cold
+Pansement|bobo,coller,blessure,sang|Bandage|boo-boo,stick,wound,blood
+Plâtre|bras,cassé,signer,os|Cast|arm,broken,sign,bone
+Béquilles|jambe,cassée,marcher,appuyer|Crutches|leg,broken,walk,lean
+Vaccin|piqûre,aiguille,bras,maladie|Vaccine|shot,needle,arm,disease
+Rhume|nez,mouchoir,tousser,éternuer|A cold|nose,tissue,cough,sneeze
+Mouchoir|nez,papier,boîte,rhume|Tissue|nose,paper,box,cold
+Tirelire|cochon,sous,économiser,casser|Piggy bank|pig,coins,save,break
+Journal|nouvelles,papier,lire,matin|Newspaper|news,paper,read,morning
+Lettre|enveloppe,timbre,écrire,poste|Letter|envelope,stamp,write,mail
+Timbre|lettre,coller,poste,enveloppe|Stamp|letter,stick,post,envelope
+Calendrier|jours,mois,dates,année|Calendar|days,months,dates,year
+Carte routière|routes,plier,direction,voyage|Road map|roads,fold,direction,trip
+Globe terrestre|Terre,tourner,pays,rond|Globe|Earth,spin,countries,round
+Squelette|os,Halloween,crâne,corps|Skeleton|bones,Halloween,skull,body
+Toile d'araignée|fils,insecte,coin,Halloween|Spiderweb|threads,insect,corner,Halloween
+Nid|oiseau,œufs,branches,arbre|Nest|bird,eggs,twigs,tree
+Ruche|abeilles,miel,reine,bourdonner|Beehive|bees,honey,queen,buzz
+Niche|chien,dormir,dehors,maison|Doghouse|dog,sleep,outside,house
+Aquarium|poissons,eau,vitre,bulles|Aquarium|fish,water,glass,bubbles
+Laisse|chien,promener,collier,tenir|Leash|dog,walk,collar,hold
+Clôture|cour,bois,voisin,séparer|Fence|yard,wood,neighbour,separate
+Cabane dans un arbre|branches,enfants,échelle,bois|Treehouse|branches,kids,ladder,wood
+Tente|camping,dormir,piquets,toile|Tent|camping,sleep,pegs,canvas
+Sac de couchage|camping,dormir,chaud,fermeture|Sleeping bag|camping,sleep,warm,zipper
+Glacière|froid,camping,glace,boissons|Cooler|cold,camping,ice,drinks
+Crème solaire|soleil,peau,plage,brûler|Sunscreen|sun,skin,beach,burn
+Coup de soleil|rouge,peau,brûler,été|Sunburn|red,skin,burn,summer
+Château de sable|plage,seau,pelle,vague|Sandcastle|beach,bucket,shovel,wave
+Coquillage|plage,mer,ramasser,entendre|Seashell|beach,sea,collect,hear
+Bouée|flotter,piscine,gonfler,ronde|Pool float|float,pool,inflate,round
+Tuba|plongée,respirer,masque,eau|Snorkel|diving,breathe,mask,water
+Bulles|savon,souffler,éclater,rondes|Bubbles|soap,blow,pop,round
+Craie|trottoir,dessiner,tableau,poussière|Chalk|sidewalk,draw,board,dust
+Pâte à modeler|couleurs,façonner,molle,jouer|Modelling clay|colours,shape,soft,play
+Peinture|pinceau,couleurs,mur,tableau|Paint|brush,colours,wall,canvas
+Ruban adhésif|coller,rouleau,transparent,papier|Tape|stick,roll,clear,paper
+Ficelle|corde,attacher,nœud,mince|String|rope,tie,knot,thin
+Nœud|corde,attacher,lacets,défaire|Knot|rope,tie,laces,undo
+Bouton|chemise,presser,rond,coudre|Button|shirt,press,round,sew
+Fermeture éclair|manteau,monter,dents,coincer|Zipper|coat,pull up,teeth,stuck
+Poche|pantalon,mains,mettre,trou|Pocket|pants,hands,put,hole
+Ombre|soleil,noir,suivre,lumière|Shadow|sun,dark,follow,light
+Écho|voix,répéter,montagne,grotte|Echo|voice,repeat,mountain,cave
+Silence|bruit,chut,calme,bibliothèque|Silence|noise,shh,quiet,library`.split('\n');
 const EP={films:{n:'Films',l:`🦁👑|Le Roi lion
 ❄️👸⛄|La Reine des neiges
 🧙‍♂️⚡👓|Harry Potter
@@ -2451,7 +3003,7 @@ const WM={
  emoji:{n:'Émojis mystères',d:'La télé affiche des émojis. Le premier qui trouve le film ou l’expression marque le point. La personne qui tient le téléphone voit la réponse et anime.',cats:()=>EP,sel:'ep',h:'Quels émojis ?',u:'énigmes',tip:'Toi seul vois la réponse. Sans télé, montre l’écran en cachant le bas.'},
  hum:{n:'Fredonne-la',d:'La personne qui tient le téléphone fredonne la chanson affichée, sans les paroles. Les autres devinent le titre.',cats:()=>PACKS,sel:'packs',h:'Quelles chansons ?',u:'chansons',tip:'Fredonne ou siffle, sans chanter les paroles.'}};
 function wpool(){const m=W.mode;
-  if(m==='interdit')return MI.map(l=>{const p=l.split('|');return{w:p[0],no:p[1].split(',')}});
+  if(m==='interdit'){const e=cfg.lang==='en';return[...MI.map(l=>{const p=l.split('|');return{w:p[0],no:p[1].split(',')}}),...MI2.map(l=>{const p=l.split('|');return{w:p[e?2:0],no:p[e?3:1].split(',')}})]}
   if(m==='emoji')return cfg.ep.flatMap(k=>(cfg.lang==='en'&&EP[k]?.en)||EP[k]?.l||[]).map(l=>{const p=l.split('|');return{w:p[0],ans:p[1]}});
   if(m==='hum')return cfg.packs.flatMap(k=>PACKS[k]?.l||[]).map(x=>({w:x.t,sub:x.a}));
   return cfg.wp.flatMap(k=>WP[k]?.l||[]).map(w=>({w}))}
@@ -2865,7 +3417,7 @@ function setup(){
   ${gc('khome','kb','','Stop la machine !','Coopératif : un opérateur, des experts')}
   </div></section>
   <section><details><summary>Jouer sur la télé</summary><p>Touche « Connecter la télé », choisis ta télé, puis lance un jeu. Une seule connexion suffit : le son et les images vont à la télé, les réponses restent sur le téléphone.</p><p>La connexion demande Google Chrome et une télé avec Google Cast. Sinon, diffuse l'écran au complet : « Diffuser » ou « Smart View » dans les réglages rapides.</p></details></section>
-  <p class="foot">Version 35</p>`;paint();scrollTo(0,0)}
+  <p class="foot">Version 36</p>`;paint();scrollTo(0,0)}
 function psetup(){G=null;MODE='pif';busy++;au.pause();
   app.innerHTML=`<div class="top"><h2>Pif l'année</h2><button class="ghost" data-a="home">Menu</button></div>${ban('pif')}
   <p>Écoute l'extrait : tout le monde devine ensemble où placer la chanson dans la ligne du temps.</p>
